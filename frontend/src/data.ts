@@ -2,6 +2,11 @@ export type Decision = 'normal' | 'known' | 'anomaly' | 'review'
 export type Mode = 'maximum' | 'balanced' | 'low'
 export type Status = 'Open' | 'Acknowledged' | 'Investigating' | 'Resolved'
 export type Page = 'command' | 'map' | 'investigate' | 'lab' | 'history'
+export type Severity = 'Critical' | 'High' | 'Medium' | 'Low'
+export type Statistics = {total: number; active: number; severities: Record<Severity, number>; statuses: Record<Status, number>}
+export type IncidentPage = {items: Recent[]; statistics: Statistics; limit: number; offset: number}
+export type ModelCard = {version: string; checksums_verified: boolean; limitations: string[];
+  calibration: {deployed: boolean; method: string; official: {raw_brier: number; isotonic_brier: number}; strict: {raw_brier: number; isotonic_brier: number}}}
 export type Metrics = {
   accuracy: number; precision: number; recall: number; f1: number; macro_f1: number; fpr: number;
   tp: number; tn: number; fp: number; fn: number; n: number;
@@ -22,17 +27,18 @@ export type Evaluation = {
 }
 export type Device = {
   id: string; name: string; role: string; x: number; y: number; flows: number; alerts: number;
-  high: number; quarantined: boolean;
+  high: number; quarantined: boolean; active_incidents: number; severity: Severity | null;
 }
 export type EventPoint = {
   time: string; index: number; device: string; normal: number; alert: number; anomaly: number;
   decision: Decision; incident: number | null;
 }
-export type Recent = { id: number; at: string; decision: Decision; device: string; risk: string; status: Status; attack_score: number }
+export type Recent = { id: number; at: string; decision: Decision; device: string; risk: string; severity: Severity; status: Status; attack_score: number }
 export type Incident = Recent & {
   run: string; scenario: string; source: string; model_profile: string; version: string; mode: Mode;
   thresholds: Threshold; anomaly_score: number; rule_flag: boolean; latency_ms: number; family?: string;
   features: Record<string, number | string>; summary: string; steps: string[]; quarantined: boolean;
+  severity_reason: string;
   timeline: {at: string; action: string}[];
   explanation?: {
     base: number; total: number; method: string;
@@ -45,6 +51,7 @@ export type State = {
   profile: string; note?: string; mode: Mode; speed: number; total: number; flows: number; anomalies: number;
   suspicious: number; active_incidents: number; active_devices: number; latency_ms: number | null; devices: Device[];
   chart: EventPoint[]; recent: Recent[]; challenge: boolean; error: string | null; thresholds: Threshold;
+  statistics: Statistics;
   truth: {label: number; family: string; decision: Decision; incident: number | null} | null;
   comparison: Record<'rule' | 'hybrid', Partial<Pick<Metrics, 'tp' | 'tn' | 'fp' | 'fn'>>> | null;
 }
@@ -58,17 +65,34 @@ export const deviceNames: Record<string, string> = {
   gateway: 'Campus Gateway', library: 'Library Lab', research: 'Research Lab', admin: 'Admin Office', dns: 'DNS Services',
 }
 export const percent = (n: number) => (100 * n).toFixed(1) + '%'
-export const format = (n: number, digits = 3) => Number(n.toPrecision(digits)).toLocaleString()
+export const format = (n: number, digits = 3) => n.toLocaleString(undefined, {maximumSignificantDigits: digits})
 export const clock = (at: string) => new Date(at).toLocaleTimeString([], { hour12: false })
 export const incidentId = (id: number) => 'SA-' + String(id).padStart(5, '0')
 
-export async function api<T>(url: string, body?: unknown, method = 'POST'): Promise<T> {
-  const res = await fetch('/api' + url, body === undefined ? undefined : {
-    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  })
-  if (!res.ok) {
-    const data = await res.json().catch(() => null)
-    throw new Error(typeof data?.detail === 'string' ? data.detail : 'Request failed (' + res.status + ').')
+export async function api<T>(url: string, body?: unknown, method = 'POST', signal?: AbortSignal): Promise<T> {
+  const controller = new AbortController()
+  const cancel = () => controller.abort()
+  if (signal?.aborted) cancel()
+  signal?.addEventListener('abort', cancel, {once: true})
+  const timeout = setTimeout(cancel, 30_000)
+  try {
+    const res = await fetch('/api' + url, {
+      signal: controller.signal, credentials: 'same-origin',
+      ...(body === undefined ? {} : {method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}),
+    })
+    if (!res.ok) {
+      const data = await res.json().catch(() => null)
+      const detail = Array.isArray(data?.detail) ? data.detail.map((item: {msg?: string}) => item.msg).filter(Boolean).join('; ') : data?.detail
+      throw new Error(typeof detail === 'string' ? detail : 'Request failed (' + res.status + '). Please retry.')
+    }
+    return await res.json() as T
+  } catch (error) {
+    if (signal?.aborted) throw error
+    if (controller.signal.aborted) throw new Error('The local engine took too long to respond. Please retry.')
+    if (error instanceof TypeError) throw new Error('Cannot reach the local engine. Check that launch.ps1 is running.')
+    throw error
+  } finally {
+    clearTimeout(timeout)
+    signal?.removeEventListener('abort', cancel)
   }
-  return res.json() as Promise<T>
 }

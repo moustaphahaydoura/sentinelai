@@ -1,6 +1,5 @@
 """Triage, persistence, input boundaries and end-to-end analyst workflows."""
 from concurrent.futures import ThreadPoolExecutor
-from copy import deepcopy
 import csv
 from io import StringIO
 import json
@@ -43,11 +42,14 @@ def test_store_filters_exact_id_dates_and_statistics(tmp_path, event):
     assert store.list(start="2026-12-02T10:00:00.001+00:00") == []
     assert store.list(end=event["at"])
     assert store.list(query="' OR 1=1 --") == []
+    assert store.list(query="SA-" + "9" * 70) == []
     assert len(store.list(query="benchmark")) == 12
     stats = store.statistics(run=event["run"])
     assert stats["severities"]["Critical"] == stats["active"] == 12
     assert stats["devices"]["library"]["severity"] == "Critical"
     assert "raw_features" not in store.get(ids[0])
+    page = store.page(limit=3)
+    assert len(page["items"]) == 3 and page["statistics"]["total"] == 12
 
 
 def test_concurrent_transitions_and_quarantine_audit(tmp_path, event):
@@ -112,6 +114,7 @@ def wait_finished(client):
     {"action": "start", "speed": "NaN"}, {"action": "start", "speed": "Infinity"},
     {"action": "start", "mode": "invented"}, {"action": "configure", "unknown": True},
     {"action": "start", "speed": 0}, {"action": "pause", "scenario": "known"},
+    {"action": "configure", "speed": True}, {"action": "configure", "speed": "1"},
 ])
 def test_command_boundaries(client, body):
     assert client.post("/api/replay", json=body).status_code == 422
@@ -176,6 +179,35 @@ def test_storage_error_is_actionable(client, monkeypatch):
     assert "storage" in result.json()["detail"] and "locked" not in result.text
 
 
+@pytest.mark.parametrize(("question", "expected"), [
+    ("Why does the rule produce false alarms?", "TTL"),
+    ("How is anomaly detection different?", "Isolation Forest"),
+    ("Which device had the most activity?", "suspicious-flow count"),
+    ("What happened recently?", "flows"),
+    ("What steps should I take?", "independent logs"),
+    ("Unsupported request", "Ask about recent traffic"),
+])
+def test_offline_assistant_topics(client, question, expected):
+    result = client.post("/api/assistant", json={"question": question})
+    assert result.status_code == 200 and expected in result.json()["answer"]
+    assert result.json()["evidence"]
+
+
+def test_stop_reset_and_websocket_origin(client):
+    from starlette.websockets import WebSocketDisconnect
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/api/stream", headers={"origin": "https://foreign.example"}):
+            pass
+    client.post("/api/replay", json={"action": "start", "scenario": "mixed", "speed": .25})
+    paused = client.post("/api/replay", json={"action": "pause"}).json()
+    assert paused["status"] == "paused"
+    stopped = client.post("/api/replay", json={"action": "stop"}).json()
+    assert stopped["status"] == "stopped"
+    assert client.get("/api/state").json()["flows"] == stopped["flows"]
+    reset = client.post("/api/replay", json={"action": "reset"}).json()
+    assert reset["flows"] == 0 and reset["mode"] == "balanced" and reset["speed"] == 1
+
+
 def test_bundled_predictions_in_all_modes():
     engine = Engine()
     scenarios = json.loads((RELEASE / "replay.json").read_text())
@@ -185,3 +217,10 @@ def test_bundled_predictions_in_all_modes():
         assert len({item["attack_score"] for item in values}) == 1
         assert len({item["anomaly_score"] for item in values}) == 1
         assert all(item["decision"] in {"normal", "known", "anomaly", "review"} for item in values)
+
+
+def test_api_can_be_created_with_incomplete_frontend_build(tmp_path, monkeypatch):
+    import app.main as main
+    (tmp_path / "frontend" / "dist").mkdir(parents=True)
+    monkeypatch.setattr(main, "ROOT", tmp_path)
+    assert main.create_app() is not None

@@ -1,5 +1,5 @@
 """SQLite incident history and exports."""
-from contextlib import closing
+from contextlib import closing, nullcontext
 from datetime import datetime, timezone
 from io import BytesIO, StringIO
 import csv
@@ -84,22 +84,23 @@ class Store:
         query = query.strip().casefold()
         if query.startswith("sa-") and query[3:].isdigit():
             clauses.append("id=?")
-            params.append(int(query[3:]))
+            number = int(query[3:])
+            params.append(number if number <= 2**63 - 1 else -1)
         elif query:
             clauses.append("instr(lower(CAST(id AS TEXT)||' '||device||' '||decision||' '||status||' '||"
                            "coalesce(json_extract(evidence,'$.scenario'),'')),?)>0")
             params.append(query)
         return " AND ".join(clauses) or "1", params
 
-    def list(self, run=None, status=None, query="", limit=150, offset=0, **filters):
+    def list(self, run=None, status=None, query="", limit=150, offset=0, _conn=None, **filters):
         where, params = self.where(run=run, status=status, query=query, **filters)
         sql = f"SELECT * FROM incidents WHERE {where} ORDER BY id DESC LIMIT ? OFFSET ?"
-        with closing(self.connect()) as conn:
+        with (nullcontext(_conn) if _conn else closing(self.connect())) as conn:
             return [self.unpack(row) for row in conn.execute(sql, [*params, limit, offset])]
 
-    def statistics(self, **filters):
+    def statistics(self, _conn=None, **filters):
         where, params = self.where(**filters)
-        with closing(self.connect()) as conn:
+        with (nullcontext(_conn) if _conn else closing(self.connect())) as conn:
             rows = conn.execute(f"SELECT device,status,decision,({SEVERITY_SQL}) AS severity,count(*) AS n "
                                 f"FROM incidents WHERE {where} GROUP BY device,status,decision,severity", params)
             stats = {"total": 0, "active": 0, "severities": dict.fromkeys(SEVERITIES, 0),
@@ -115,6 +116,12 @@ class Store:
                     if SEVERITIES.index(row["severity"]) < SEVERITIES.index(dev["severity"]):
                         dev["severity"] = row["severity"]
             return stats
+
+    def page(self, limit=80, offset=0, **filters):
+        with closing(self.connect()) as conn, conn:
+            conn.execute("BEGIN")
+            return {"items": self.list(limit=limit, offset=offset, _conn=conn, **filters),
+                    "statistics": self.statistics(_conn=conn, **filters), "limit": limit, "offset": offset}
 
     @staticmethod
     def unpack(row):

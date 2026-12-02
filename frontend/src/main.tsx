@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Component, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Activity, ArrowDownToLine, ArrowRight, AudioWaveform, Bell, ChartNoAxesCombined, ChevronDown, CircleAlert, CircleHelp,
@@ -15,7 +15,9 @@ import {
   api, clock, deviceNames, format, incidentId, labels, modes, percent,
   type Device, type Decision, type Evaluation, type Incident, type Metrics,
   type Mode, type Page, type Recent, type ReplayCommand, type Scenario, type State, type Status,
+  type Severity, type IncidentPage, type ModelCard,
 } from './data'
+import { incidentQuery, pageRange, parseRoute, scoreExplanation, severityOrder, severityTone } from './logic'
 
 const navigation = [
   { id: 'command', label: 'Command Center', icon: LayoutGrid },
@@ -38,6 +40,18 @@ function Panel({ title, detail, actions, children, className = '' }: {
 
 function Empty({ children }: { children: ReactNode }) {
   return <div className="empty"><AudioWaveform size={24} aria-hidden /> <div>{children}</div></div>
+}
+
+function Loading({ label }: {label: string}) {
+  return <div className="loading-state" role="status"><span className="spinner" aria-hidden /><strong>{label}</strong><span className="skeleton" /><span className="skeleton short" /></div>
+}
+
+function Failure({ message, retry }: {message: string; retry: () => void}) {
+  return <div className="failure" role="alert"><CircleAlert size={22}/><p>{message}</p><button className="secondary" onClick={retry}><RotateCcw size={15}/> Retry</button></div>
+}
+
+function SeverityBadge({ value }: {value: Severity}) {
+  return <span className={'badge ' + severityTone[value]}>{value}</span>
 }
 
 function Badge({ decision }: { decision: Decision }) {
@@ -92,7 +106,7 @@ function IncidentList({ items, open, compact = false }: {items: Recent[]; open: 
     {items.map(record => <button className="incident-row" key={record.id} onClick={() => open(record.id)}>
       <span className={'alert-icon ' + record.decision}><ShieldAlert size={16} /></span>
       <span className="incident-cell"><strong>{incidentId(record.id)}</strong><small>{deviceNames[record.device] ?? record.device}</small></span>
-      <Badge decision={record.decision} />
+      <SeverityBadge value={record.severity} />
       {!compact && <span className="incident-status">{record.status}</span>}
       <time>{clock(record.at)}</time><ArrowRight size={15} className="row-arrow" />
     </button>)}
@@ -116,6 +130,9 @@ function CommandCenter({ state, scenarios, operate, busy, open, navigate }: {
       <div className={'stat-icon ' + tone}><Icon size={18} /></div><span>{title}</span>
       <strong>{value.toLocaleString()} {unit && value !== '—' && <small>{unit}</small>}</strong>
     </article>)}</div>
+    <div className="operations-strip"><span><Radio size={16}/>{state.status === 'running' ? 'Replay in progress' : state.status === 'paused' ? 'Replay paused' : 'Replay ' + state.status}</span>
+      <strong>{scenarios[state.scenario]?.name ?? state.scenario}</strong><span>{state.flows ? percent(state.suspicious / state.flows) + ' flagged' : 'Awaiting flows'}</span>
+      <span>{state.devices.filter(device => device.quarantined).length} simulated quarantines</span></div>
     <div className="overview-grid">
       <Panel title="Traffic activity" detail="Cumulative decisions in the current replay" className="traffic-panel"
         actions={<div className="legend"><span><i />Normal</span><span><i />Flagged</span></div>}>
@@ -133,7 +150,7 @@ function CommandCenter({ state, scenarios, operate, busy, open, navigate }: {
       </Panel>
       <ReplayControls state={state} scenarios={scenarios} operate={operate} busy={busy} />
       <Panel title="Recent incidents" detail="Flagged flows from this replay"
-        actions={<button className="text-button" onClick={() => navigate('investigate')}>Investigate <ArrowRight size={15} /></button>}>
+        actions={<button className="text-button" onClick={() => navigate('investigate')}>Investigate</button>}>
         <IncidentList items={state.recent} open={open} compact />
       </Panel>
       <Panel title="Detection engine" detail="Supervised and anomaly scores evaluated independently">
@@ -142,6 +159,18 @@ function CommandCenter({ state, scenarios, operate, busy, open, navigate }: {
           <div><Activity size={17}/><span><strong>Isolation Forest</strong><small>Anomaly cutoff {state.thresholds.anomaly.toFixed(3)}</small></span><i /></div>
           <div><Sparkles size={17}/><span><strong>TreeSHAP</strong><small>Per-incident feature contributions</small></span><i /></div>
         </div>
+      </Panel>
+    </div>
+    <div className="overview-grid">
+      <Panel title="Detection priority" detail="All incidents in this replay · evidence-based analyst triage">
+        <div className="severity-grid">{severityOrder.map(value => <div key={value}><SeverityBadge value={value}/><strong>{state.statistics.severities[value]}</strong>
+          <div className={'severity-track ' + severityTone[value]}><span style={{width: percent(state.suspicious ? state.statistics.severities[value] / state.suspicious : 0)}}/></div></div>)}</div>
+        <p className="note">Critical: both alert thresholds crossed. High: supervised alert. Medium: anomaly only. Low: review band. Priority does not confirm an attack.</p>
+      </Panel>
+      <Panel title="Attack timeline" detail="Latest replay events · timestamps reflect this demonstration">
+        {state.chart.length ? <ol className="attack-timeline">{state.chart.slice(-5).reverse().map(event => <li key={event.index}>
+          <time>{clock(event.time)}</time><button className="timeline-event" disabled={!event.incident} onClick={() => event.incident && open(event.incident)}>
+            <strong>{labels[event.decision]}</strong><small>{deviceNames[event.device]} · Flow {event.index}</small></button></li>)}</ol> : <Empty>Start a scenario to build the event timeline.</Empty>}
       </Panel>
     </div>
     {state.comparison && state.flows > 0 && <Panel title="Replay comparison" detail="The TTL rule and hybrid detector score the same labeled flows. Review-band cases count as non-alerts here.">
@@ -156,26 +185,33 @@ function NetworkMap({ state, open }: { state: State; open: (id: number) => void 
   const [selected, setSelected] = useState('gateway')
   const [items, setItems] = useState<Recent[]>([])
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
-    api<Incident[]>('/incidents?limit=150').then(history => {
-      if (active) setItems(history.filter(record => record.run === state.run && (selected === 'gateway' || record.device === selected)))
-    }).catch(e => { if (active) setError(e.message) })
-    return () => { active = false }
-  }, [selected, state.run, state.flows])
+    const controller = new AbortController()
+    setLoading(true); setError('')
+    const filters = incidentQuery({run: state.run, device: selected === 'gateway' ? '' : selected, limit: '8'})
+    api<Incident[]>('/incidents?' + filters, undefined, 'GET', controller.signal).then(history => {
+      if (active) setItems(history)
+    }).catch(e => { if (active) setError(e.message) }).finally(() => {if (active) setLoading(false)})
+    return () => { active = false; controller.abort() }
+  }, [selected, state.run, state.flows, state.active_incidents, attempt])
   const device = state.devices.find(dev => dev.id === selected)
   const latest = state.chart.at(-1)
-  const tone = (dev: Device) => dev.quarantined ? 'quarantine' : dev.high ? 'known' : dev.alerts ? 'anomaly' : 'normal'
+  const tone = (dev: Device) => dev.quarantined ? 'quarantine' : dev.severity ? severityTone[dev.severity] : dev.flows ? 'normal' : 'idle'
   const nodes: Node[] = state.devices.map(dev => ({
     id: dev.id, position: {x: dev.x, y: dev.y}, className: 'network-node ' + tone(dev),
     selected: dev.id === selected, sourcePosition: undefined, draggable: false,
     data: { label: <div><strong>{dev.quarantined ? <LockKeyhole size={14}/> : <Network size={14} />}{dev.name}</strong>
-      <small>{dev.quarantined ? 'Simulated quarantine' : dev.role}</small></div> },
+      <small>{dev.quarantined ? 'Simulated quarantine' : dev.role}</small><span className="node-count">{dev.flows} flows · {dev.active_incidents} open</span></div> },
   }))
   const edges: Edge[] = state.devices.filter(dev => dev.id !== 'gateway').map(dev => ({
     id: 'e-' + dev.id, source: 'gateway', target: dev.id,
     animated: state.status === 'running' && latest?.device === dev.id && !dev.quarantined,
-    style: {stroke: dev.quarantined ? '#a99af6' : dev.high ? chartTheme.red : dev.alerts ? chartTheme.amber : '#3e8392', strokeWidth: 2},
+    label: dev.flows ? `${dev.flows} flows` : undefined,
+    labelStyle: {fill: '#dbe7f7', fontSize: 12}, labelBgStyle: {fill: '#101c2e'},
+    style: {stroke: dev.quarantined ? '#a99af6' : dev.severity === 'Critical' || dev.severity === 'High' ? chartTheme.red : dev.severity ? chartTheme.amber : '#3e8392', strokeWidth: dev.active_incidents ? 2.5 : 1.5, strokeDasharray: dev.quarantined ? '5 5' : undefined},
   }))
   return <div className="map-grid">
     <Panel title="University network" detail="Simulated topology. Benchmark records carry no campus device addresses."
@@ -185,13 +221,16 @@ function NetworkMap({ state, open }: { state: State; open: (id: number) => void 
         onNodeDoubleClick={(_, node) => setSelected(node.id)} colorMode="dark">
         <Background color="#30435e" gap={22} size={1} /><Controls showInteractive={false} />
       </ReactFlow></div>
-      <div className="map-selector">{state.devices.map(dev => <button key={dev.id} className={dev.id === selected ? 'selected' : ''} onClick={() => setSelected(dev.id)}>{dev.name}</button>)}</div>
+      <div className="map-legend"><span>Teal · No active incident</span><span>Red · High / Critical</span><span>Amber · Review / Anomaly</span><span>Purple · Simulated quarantine</span></div>
+      <div className="map-selector">{state.devices.map(dev => <button key={dev.id} className={dev.id === selected ? 'selected' : ''} aria-pressed={dev.id === selected} onClick={() => {setItems([]); setSelected(dev.id)}}>{dev.name}</button>)}</div>
     </Panel>
     <Panel title={device?.name ?? 'Device details'} detail={device?.role ?? 'Select a device from the topology.'}>
       {device && <>
         <dl className="key-values"><dt>Observed replay flows</dt><dd>{device.flows}</dd><dt>Suspicious flows</dt><dd>{device.alerts}</dd>
-          <dt>Device status</dt><dd>{device.quarantined ? 'Simulated quarantine' : device.high ? 'Suspected attack' : device.alerts ? 'Under review' : 'Normal'}</dd></dl>
-        <h3>Current run incidents</h3>{error ? <p role="alert">{error}</p> : <IncidentList items={items.slice(0, 8)} open={open} compact />}
+          <dt>Unresolved incidents</dt><dd>{device.active_incidents}</dd><dt>Active priority</dt><dd>{device.severity ? <SeverityBadge value={device.severity}/> : device.flows ? 'No active incident' : 'No observations'}</dd>
+          <dt>Device status</dt><dd>{device.quarantined ? 'Simulated quarantine' : device.active_incidents ? 'Investigation required' : device.flows ? 'Observed' : 'Awaiting traffic'}</dd></dl>
+        {device.quarantined && <p className="note">This marker does not block traffic. Benchmark inference continues; no firewall or endpoint is changed.</p>}
+        <h3>Current run incidents</h3>{error ? <Failure message={error} retry={() => setAttempt(attempt + 1)}/> : loading && !items.length ? <Loading label="Loading device incidents…"/> : <IncidentList items={items} open={open} compact />}
       </>}
     </Panel>
   </div>
@@ -206,25 +245,31 @@ function Investigation({ selected, open, state, ask, update, reportError }: {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState('')
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     setRecord(null)
     setConfirm(false)
     setError('')
+    setNote('')
+    setLoading(false)
     if (selected === null) return
     let active = true
+    const controller = new AbortController()
     setLoading(true)
-    api<Incident>('/incidents/' + selected).then(data => { if (active) setRecord(data) })
+    api<Incident>('/incidents/' + selected, undefined, 'GET', controller.signal).then(data => { if (active) setRecord(data) })
       .catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [selected])
+    return () => { active = false; controller.abort() }
+  }, [selected, attempt])
   async function change(path: string, body: unknown, method?: string) {
     if (!selected) return
     setBusy(true)
     try {
       const data = await api<Incident>('/incidents/' + selected + path, body, method)
       setRecord(current => current?.id === data.id ? data : current)
-      update(await api<State>('/state'))
-    } catch (e) { reportError((e as Error).message) } finally { setBusy(false); setConfirm(false) }
+      try {update(await api<State>('/state'))} catch {reportError('Action saved. The live snapshot could not refresh; reconnect to update it.')}
+      return true
+    } catch (e) { reportError((e as Error).message); return false } finally { setBusy(false); setConfirm(false) }
   }
   const statuses: Partial<Record<Status, Status>> = {Open: 'Acknowledged', Acknowledged: 'Investigating', Investigating: 'Resolved'}
   const next = record && statuses[record.status]
@@ -232,15 +277,17 @@ function Investigation({ selected, open, state, ask, update, reportError }: {
     <Panel title="Current replay" detail="Open a detection or select one from Reports & History.">
       <IncidentList items={state.recent} open={open} compact />
     </Panel>
-    {!record ? <Panel title="Incident evidence"><Empty>{error || (loading ? 'Loading incident…' : 'Select an incident to see the model evidence and investigation timeline.')}</Empty></Panel> :
+    {!record ? <Panel title="Incident evidence">{error ? <Failure message={error} retry={() => setAttempt(attempt + 1)}/> : loading ? <Loading label="Loading evidence and model explanation…"/> : <Empty>Select an incident to see the model evidence and investigation timeline.</Empty>}</Panel> :
       <div className="stack">
         <Panel title={incidentId(record.id) + ' · ' + deviceNames[record.device]} detail={record.source + ' · ' + record.scenario}>
-          <div className="incident-tags"><Badge decision={record.decision} /><span className="badge neutral">{record.risk} risk</span><span className="badge neutral">{record.status}</span></div>
-          <p>{record.summary}</p>
+          <div className="incident-tags"><SeverityBadge value={record.severity}/><Badge decision={record.decision} /><span className="badge neutral">{record.status}</span></div>
+          <p>{scoreExplanation(record.decision, record.attack_score, record.anomaly_score, record.thresholds)}</p>
+          <div className="evidence-note"><ShieldAlert size={18}/><p>{record.severity_reason} Severity is an analyst priority policy, separate from the model decision.</p></div>
           <div className="score-grid">
             <div><small>Supervised attack score</small><strong>{record.attack_score.toFixed(3)}</strong><span>Threshold {record.thresholds.attack.toFixed(3)}</span></div>
             <div><small>Isolation Forest anomaly score</small><strong>{record.anomaly_score.toFixed(3)}</strong><span>Threshold {record.thresholds.anomaly.toFixed(3)}</span></div>
           </div>
+          <p className="note">The supervised score is not a calibrated attack probability. The anomaly score measures unusualness on a different scale; the two scores cannot be compared directly.</p>
           <dl className="key-values"><dt>Replay timestamp</dt><dd>{new Date(record.at).toLocaleString()}</dd>
             <dt>Model profile</dt><dd>{record.model_profile === 'heldout' ? 'Family excluded' : 'Full'}</dd>
             <dt>Operating mode at detection</dt><dd>{modes[record.mode]}</dd><dt>TTL rule flagged</dt><dd>{record.rule_flag ? 'Yes' : 'No'}</dd>
@@ -251,13 +298,15 @@ function Investigation({ selected, open, state, ask, update, reportError }: {
           <div className="action-row wrap">
             {next && <button disabled={busy} className="primary" onClick={() => change('', {status: next}, 'PATCH')}>
               {next === 'Acknowledged' ? 'Acknowledge' : next === 'Investigating' ? 'Start investigation' : 'Resolve incident'}</button>}
-            <button className="secondary" onClick={() => setConfirm(true)} disabled={busy || record.quarantined}><LockKeyhole size={15} /> Simulate quarantine</button>
+            <button className="secondary" onClick={() => setConfirm(true)} disabled={busy}><LockKeyhole size={15} /> {record.quarantined ? 'Release simulated quarantine' : 'Simulate quarantine'}</button>
             <a className="secondary" href={'/api/incidents/' + record.id + '/report.pdf'}><ArrowDownToLine size={15}/> PDF report</a>
             <button className="secondary" onClick={() => ask('Why was this connection flagged?')}><Sparkles size={15}/> Explain with assistant</button>
           </div>
         </Panel>
         {record.explanation && <Panel title="Supervised prediction explanation"
           detail={`TreeSHAP baseline ${record.explanation.base.toFixed(3)} + net contribution ${record.explanation.total.toFixed(3)}. Positive values raise the Random Forest score.`}>
+          <div className="shap-equation"><span>Typical model baseline<strong>{record.explanation.base.toFixed(3)}</strong></span><b>+</b><span>All feature effects<strong>{record.explanation.total.toFixed(3)}</strong></span><b>≈</b><span>This flow's score<strong>{(record.explanation.base + record.explanation.total).toFixed(3)}</strong></span></div>
+          <p className="note">Red bars push toward a suspected attack; teal bars push toward normal. The list shows the strongest effects, so its visible terms may not sum to the total. SHAP describes this model's reasoning, not the cause of an attack or the Isolation Forest decision.</p>
           <div className="shap-list">{record.explanation.shap.map(item => <div key={item.feature}>
             <span><strong>{item.label}</strong><small>{item.feature} · {String(item.value)}</small></span>
             <div className={'effect ' + (item.effect >= 0 ? 'positive' : 'negative')}><i style={{width: Math.min(100, Math.abs(item.effect) * 265) + '%'}} /></div>
@@ -268,54 +317,74 @@ function Investigation({ selected, open, state, ask, update, reportError }: {
           {record.explanation?.normal_comparison.length ? <div className="table-wrap"><table><thead><tr><th>Feature</th><th>Observed</th><th>Normal median</th><th>5th–95th percentile</th></tr></thead>
             <tbody>{record.explanation.normal_comparison.map(item => <tr key={item.feature}><td>{item.label}</td><td>{format(item.value)}</td>
               <td>{format(item.median)}</td><td>{format(item.p05)} – {format(item.p95)}</td></tr>)}</tbody></table></div>
-            : <p>No numeric feature fell outside its reference interval.</p>}
+            : <p>{record.explanation ? 'No numeric feature fell outside its reference interval.' : 'Reference comparisons are unavailable for this stored model version.'}</p>}
         </Panel>
         <Panel title="Recorded flow features"><dl className="key-values">{Object.entries(record.features).map(([key, value]) =>
           <div className="kv-line" key={key}><dt>{key}</dt><dd>{typeof value === 'number' ? format(value, 5) : value}</dd></div>)}</dl></Panel>
         <Panel title="Investigation timeline"><ol className="timeline">{record.timeline.map((event, index) =>
           <li key={index}><strong>{event.action}</strong><time>{new Date(event.at).toLocaleString()}</time></li>)}</ol>
+          <form className="note-form" onSubmit={async e => {e.preventDefault(); if (await change('/notes', {text: note.trim()})) setNote('')}}>
+            <label htmlFor="analyst-note">Analyst note</label><textarea id="analyst-note" maxLength={1500} value={note} onChange={e => setNote(e.target.value)} placeholder="Record your evidence, assessment and next steps…" rows={3}/>
+            <div className="action-row"><small>{note.length}/1500 characters · Stored locally in the timeline</small><button className="secondary" disabled={busy || note.trim().length < 2}>Save note</button></div>
+          </form>
           <h3>Defensive steps</h3><ul className="steps">{record.steps.map(step => <li key={step}>{step}</li>)}</ul>
         </Panel>
       </div>}
-    {confirm && record && <Dialog title="Simulate device quarantine" close={() => setConfirm(false)}>
-      <p>Mark {deviceNames[record.device]} as quarantined on the simulated network for this run. This action changes the model console only.</p>
+    {confirm && record && <Dialog title={record.quarantined ? 'Release simulated quarantine' : 'Simulate device quarantine'} close={() => setConfirm(false)}>
+      <p>{record.quarantined ? 'Release the quarantine marker for' : 'Mark as quarantined:'} {deviceNames[record.device]} in this replay run. The change is recorded across this device's incident timelines. Replay scoring continues. No operating system, firewall or network device is changed.</p>
       <div className="action-row"><button className="secondary" onClick={() => setConfirm(false)}>Cancel</button>
-        <button className="primary" disabled={busy} onClick={() => change('/quarantine', {confirmed: true})}>Confirm simulation</button></div>
+        <button className="primary" disabled={busy} onClick={() => change('/quarantine', {confirmed: true}, record.quarantined ? 'DELETE' : 'POST')}>Confirm simulation</button></div>
     </Dialog>}
   </div>
 }
 
-function HistoryPage({ open }: { open: (id: number) => void }) {
-  const [items, setItems] = useState<Recent[]>([])
+function HistoryPage({ open, state }: { open: (id: number) => void; state: State }) {
+  const [data, setData] = useState<IncidentPage | null>(null)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
+  const [severity, setSeverity] = useState('')
+  const [decision, setDecision] = useState('')
+  const [device, setDevice] = useState('')
+  const [currentRun, setCurrentRun] = useState(false)
+  const [start, setStart] = useState('')
+  const [end, setEnd] = useState('')
   const [offset, setOffset] = useState(0)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [attempt, setAttempt] = useState(0)
   const limit = 20
-  const search = new URLSearchParams({q: query.trim()})
-  if (status) search.set('status', status)
-  const filters = search.toString()
+  const filters = incidentQuery({q: query, status, severity, decision, device, run: currentRun ? state.run : '',
+    start: start ? new Date(start).toISOString() : '', end: end ? new Date(end).toISOString() : ''})
+  function reset() {setQuery(''); setStatus(''); setSeverity(''); setDecision(''); setDevice(''); setCurrentRun(false); setStart(''); setEnd(''); setOffset(0)}
   useEffect(() => {
     let active = true
+    const controller = new AbortController()
     setLoading(true)
     setError('')
     const timeout = window.setTimeout(() => {
-      api<Incident[]>(`/incidents?${filters}&limit=${limit}&offset=${offset}`).then(data => { if (active) setItems(data) })
+      api<IncidentPage>(`/incidents/page?${filters}&limit=${limit}&offset=${offset}`, undefined, 'GET', controller.signal).then(result => { if (active) setData(result) })
         .catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(false) })
     }, 150)
-    return () => { active = false; clearTimeout(timeout) }
-  }, [filters, offset])
+    return () => { active = false; controller.abort(); clearTimeout(timeout) }
+  }, [filters, offset, attempt])
   return <Panel title="Incident history" detail="Persistent records across replay runs"
-    actions={<a className="secondary" href={'/api/incidents.csv?' + filters}><ArrowDownToLine size={16}/> Export CSV</a>}>
-    <div className="history-form"><label><Search size={17}/><input value={query} maxLength={80} placeholder="Search by ID, device or decision" aria-label="Search incidents"
+    actions={<div className="action-row wrap"><button className="secondary" disabled={loading} onClick={() => setAttempt(attempt + 1)}><RotateCcw size={15}/> Refresh</button><a className="secondary" href={'/api/incidents.csv?' + filters}><ArrowDownToLine size={16}/> Export filtered CSV</a></div>}>
+    <div className="history-form"><label><Search size={17}/><input value={query} maxLength={80} placeholder="ID, device, decision or scenario" aria-label="Search incidents"
       onChange={e => {setQuery(e.target.value); setOffset(0)}} /></label>
       <select aria-label="Incident status" value={status} onChange={e => {setStatus(e.target.value); setOffset(0)}}>
-        {['', 'Open', 'Acknowledged', 'Investigating', 'Resolved'].map(value => <option key={value} value={value}>{value || 'All statuses'}</option>)}</select></div>
-    {loading ? <Empty>Loading incident history…</Empty> : error ? <p role="alert">{error}</p> : items.length ?
-      <IncidentList items={items} open={open} /> : <Empty>No incidents match the current filters.</Empty>}
-    <div className="action-row pagination"><button className="secondary" onClick={() => setOffset(offset - limit)} disabled={offset === 0}>Previous</button>
-      <span>Page {offset / limit + 1}</span><button className="secondary" disabled={items.length < limit || loading} onClick={() => setOffset(offset + limit)}>Next</button></div>
+        {['', 'Open', 'Acknowledged', 'Investigating', 'Resolved'].map(value => <option key={value} value={value}>{value || 'All statuses'}</option>)}</select>
+      <select aria-label="Severity filter" value={severity} onChange={e => {setSeverity(e.target.value); setOffset(0)}}><option value="">All priorities</option>{severityOrder.map(value => <option key={value}>{value}</option>)}</select>
+      <select aria-label="Decision filter" value={decision} onChange={e => {setDecision(e.target.value); setOffset(0)}}><option value="">All decisions</option>{(['known','anomaly','review'] as const).map(value => <option key={value} value={value}>{labels[value]}</option>)}</select>
+      <select aria-label="Device filter" value={device} onChange={e => {setDevice(e.target.value); setOffset(0)}}><option value="">All endpoints</option>{Object.entries(deviceNames).filter(([key]) => key !== 'gateway').map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select>
+    </div>
+    <div className="date-filters"><label>From (local time)<input type="datetime-local" value={start} onChange={e => {setStart(e.target.value); setOffset(0)}}/></label>
+      <label>Until (local time)<input type="datetime-local" value={end} onChange={e => {setEnd(e.target.value); setOffset(0)}}/></label>
+      <label className="check-label"><input type="checkbox" checked={currentRun} onChange={e => {setCurrentRun(e.target.checked); setOffset(0)}}/> Current replay only</label>
+      <button className="text-button" onClick={reset}>Clear filters</button></div>
+    {loading ? <Loading label="Searching incident history…"/> : error ? <Failure message={error} retry={() => setAttempt(attempt + 1)}/> : data?.items.length ?
+      <><div className="history-summary"><span>{data.statistics.active} unresolved in matching records</span>{severityOrder.map(value => <span key={value}><SeverityBadge value={value}/> {data.statistics.severities[value]}</span>)}</div><IncidentList items={data.items} open={open} /></> : <Empty><strong>No matching incidents</strong><p>Try a different priority, device or time range, or start a replay.</p><button className="text-button" onClick={reset}>Clear filters</button></Empty>}
+    <div className="action-row pagination"><button className="secondary" onClick={() => setOffset(Math.max(0, offset - limit))} disabled={offset === 0 || loading}>Previous</button>
+      <span>{data && !loading && !error ? pageRange(offset, data.items.length, data.statistics.total) : 'Searching…'}</span><button className="secondary" disabled={!data || offset + limit >= data.statistics.total || loading || !!error} onClick={() => setOffset(offset + limit)}>Next</button></div>
   </Panel>
 }
 
@@ -335,19 +404,23 @@ function Laboratory() {
   const [detector, setDetector] = useState<'rule' | 'supervised' | 'anomaly' | 'hybrid'>('hybrid')
   const [gridIndex, setGridIndex] = useState(0)
   const [family, setFamily] = useState(0)
+  const [card, setCard] = useState<ModelCard | null>(null)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
-    api<Evaluation>('/evaluation').then(evidence => {
-      if (active) {setData(evidence); setGridIndex(evidence.threshold_grid.findIndex(row => row.threshold === .5))}
+    setError('')
+    Promise.all([api<Evaluation>('/evaluation'), api<ModelCard>('/model-card')]).then(([evidence, modelCard]) => {
+      if (active) {setData(evidence); setCard(modelCard); setGridIndex(evidence.threshold_grid.findIndex(row => row.threshold === .5))}
     }).catch(e => { if (active) setError(e.message) })
     return () => {active = false}
-  }, [])
-  if (!data) return <Panel title="Experiment results"><Empty>{error || 'Loading saved evaluation…'}</Empty></Panel>
+  }, [attempt])
+  if (!data) return <Panel title="Experiment results">{error ? <Failure message={error} retry={() => setAttempt(attempt + 1)}/> : <Loading label="Loading saved evaluation…"/>}</Panel>
   const partition = data[scope]
   const result = detector === 'rule' ? partition.rule : partition.modes[mode][detector]
   const point = data.threshold_grid[Math.max(gridIndex, 0)]
   const held = data.held_out[family]
   return <div className="stack">
+    <div className="evidence-note"><FlaskConical size={20}/><p><strong>Frozen research evidence · {data.version}</strong><br/>Metrics below come from saved evaluation files. Replay samples illustrate decisions and do not estimate accuracy. Select the feature-disjoint test to exclude exact cleaned-feature overlap with the official training set.</p></div>
     <div className="lab-grid">
       <Panel title="Evaluation explorer" detail={`${result.n.toLocaleString()} flows · ${data.version}`}>
         <div className="form-grid">
@@ -405,6 +478,11 @@ function Laboratory() {
         <p className="note">{held.rescued} additional attack detections and {held.extra_false_alarms} additional normal alerts versus supervised detection alone.</p>
       </Panel>
     </div>
+    {card && <Panel title="Model card & calibration" detail="Preserved release · model checksums verified at startup">
+      <div className="lab-grid"><div><h3>Why scores stay uncalibrated</h3><p>The saved isotonic calibration probe worsened Brier loss on both test partitions, so it is not deployed. Lower Brier loss is better. No model, threshold or evaluation metric was changed in this improvement pass.</p></div>
+        <div className="table-wrap"><table><thead><tr><th>Partition</th><th>Raw Brier</th><th>Calibrated Brier</th></tr></thead><tbody>{(['official','strict'] as const).map(key => <tr key={key}><td>{key === 'strict' ? 'Feature-disjoint' : 'Official test'}</td><td>{card.calibration[key].raw_brier.toFixed(5)}</td><td>{card.calibration[key].isotonic_brier.toFixed(5)}</td></tr>)}</tbody></table></div></div>
+      <ul className="steps">{card.limitations.map(text => <li key={text}>{text}</li>)}</ul>
+    </Panel>}
   </div>
 }
 
@@ -463,37 +541,63 @@ function Demo({ state, scenarios, play, reveal, close }: {
 }
 
 function App() {
-  const [page, setPage] = useState<Page>('command')
+  const initialRoute = useRef(parseRoute(location.hash))
+  const [page, setPage] = useState<Page>(initialRoute.current.page)
   const [state, setState] = useState<State | null>(null)
   const [scenarios, setScenarios] = useState<Record<string, Scenario>>({})
   const [connected, setConnected] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [incident, setIncident] = useState<number | null>(null)
+  const [incident, setIncident] = useState<number | null>(initialRoute.current.incident)
   const [demo, setDemo] = useState(false)
   const [assistant, setAssistant] = useState(false)
   const [prompt, setPrompt] = useState('')
   const [menu, setMenu] = useState(false)
+  const [connectionError, setConnectionError] = useState('')
+  const [lastUpdate, setLastUpdate] = useState<Date | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const route = () => {const next = parseRoute(location.hash); setPage(next.page); setIncident(current => parseRoute(location.hash, current).incident); setMenu(false); window.scrollTo({top: 0})}
+    window.addEventListener('hashchange', route)
+    return () => window.removeEventListener('hashchange', route)
+  }, [])
   useEffect(() => {
     let active = true
     let socket: WebSocket
     let retry: number
+    let failures = 0
+    let refreshing = false
+    let hasScenarios = false
+    const controller = new AbortController()
+    const refresh = async () => {
+      if (refreshing) return
+      refreshing = true
+      try {
+        const [snapshot, choices] = await Promise.all([api<State>('/state', undefined, 'GET', controller.signal), api<Record<string, Scenario>>('/scenarios', undefined, 'GET', controller.signal)])
+        if (active) {setState(snapshot); setScenarios(choices); hasScenarios = Object.keys(choices).length > 0; setConnectionError(''); setLastUpdate(new Date())}
+      } catch (e) {if (active) setConnectionError((e as Error).message)} finally {refreshing = false}
+    }
     const connect = () => {
       const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:'
       socket = new WebSocket(scheme + '//' + location.host + '/api/stream')
-      socket.onopen = () => { if (active) setConnected(true) }
-      socket.onmessage = event => { if (active) setState(JSON.parse(event.data) as State) }
-      socket.onclose = () => {
-        if (active) {setConnected(false); retry = window.setTimeout(connect, 1500)}
+      socket.onopen = () => { if (active) {setConnected(true); setConnectionError(''); failures = 0} }
+      socket.onmessage = event => {
+        if (!active) return
+        try {setState(JSON.parse(event.data) as State); setLastUpdate(new Date())}
+        catch {setConnectionError('The engine sent an unreadable update. Reconnect to refresh the snapshot.')}
       }
+      socket.onclose = () => {
+        if (active) {setConnected(false); retry = window.setTimeout(connect, Math.min(15000, 1500 * 2 ** failures++))}
+      }
+      socket.onerror = () => {if (active) setConnected(false)}
     }
     connect()
-    api<State>('/state').then(data => {if (active) setState(current => current ?? data)}).catch(e => {if (active) setError(e.message)})
-    api<Record<string, Scenario>>('/scenarios').then(data => {if (active) setScenarios(data)}).catch(e => {if (active) setError(e.message)})
-    return () => {active = false; clearTimeout(retry); socket.close()}
-  }, [])
-  function navigate(next: Page) { setPage(next); setMenu(false); window.scrollTo({top: 0}) }
-  function open(id: number) { setIncident(id); navigate('investigate') }
+    void refresh()
+    const polling = window.setInterval(() => {if (socket.readyState !== WebSocket.OPEN || !hasScenarios) void refresh()}, 5000)
+    return () => {active = false; controller.abort(); clearTimeout(retry); clearInterval(polling); socket.close()}
+  }, [attempt])
+  function navigate(next: Page) { setPage(next); setMenu(false); location.hash = next === 'investigate' && incident ? `investigate/${incident}` : next; window.scrollTo({top: 0}) }
+  function open(id: number) { setIncident(id); setPage('investigate'); setMenu(false); location.hash = `investigate/${id}`; window.scrollTo({top: 0}) }
   async function operate(command: ReplayCommand) {
     setBusy(true)
     setError('')
@@ -512,6 +616,7 @@ function App() {
   }
   const title = navigation.find(item => item.id === page)?.label
   return <div className="shell">
+    <a className="skip-link" href="#workspace" onClick={e => {e.preventDefault(); document.getElementById('workspace')?.focus()}}>Skip to workspace</a>
     <aside className={'sidebar ' + (menu ? 'expanded' : '')}>
       <a className="brand" href="/" onClick={e => {e.preventDefault(); navigate('command')}}><span><Shield size={25} /></span><div><strong>Sentinel<span>AI</span></strong><small>INTELLIGENT NETWORK DEFENSE</small></div></a>
       <nav aria-label="Main navigation">{navigation.map(({id, label, icon: Icon}) =>
@@ -523,19 +628,21 @@ function App() {
         <div className="breadcrumb"><button className="icon-button mobile-menu" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Toggle navigation"><Menu size={21}/></button>
           <span>Operations</span><ChevronDown size={13}/><strong>{title}</strong></div>
         <div className="top-actions">
-          <span className={'connection ' + (connected ? 'connected' : '')}><i />{connected ? 'Engine online' : 'Connecting'}</span>
+          <span className={'connection ' + (connected ? 'connected' : '')}><i />{connected ? 'Stream connected' : 'Stream disconnected'}</span>
           <button className="secondary" disabled={!state} onClick={() => setDemo(true)}><Play size={15}/> Demo mode</button>
           <button className="icon-button bordered" onClick={() => {setPrompt(''); setAssistant(!assistant)}} title="Security assistant" aria-label="Security assistant"><Sparkles size={18}/></button>
         </div>
       </header>
-      <div className="workspace">
-        <div className="page-head"><div><h1>{title}</h1><p>{description[page]}</p></div>
+      <div className="workspace" id="workspace" tabIndex={-1}>
+        <div className="simulation-banner"><Shield size={15}/><strong>LOCAL SIMULATION</strong><span>Recorded benchmark flows · Synthetic campus devices · No live network enforcement</span></div>
+        <div className="page-head"><div><span className="eyebrow">SENTINELAI / SECURITY OPERATIONS</span><h1>{title}</h1><p>{description[page]}</p></div>
           {state && <label className="mode-label"><Gauge size={17}/><span>Operating mode</span><select aria-label="Operating mode"
             value={state.mode} disabled={busy} onChange={e => operate({action: 'configure', mode: e.target.value as Mode})}>
             {Object.entries(modes).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>}
         </div>
         {(error || state?.error) && <div className="error" role="alert"><CircleAlert size={19}/>{error || state?.error}<button className="icon-button" onClick={() => setError('')} aria-label="Dismiss message"><X size={17}/></button></div>}
-        {!state ? <Empty>Connecting to the local inference engine…</Empty> : <>
+        {(!connected || connectionError) && <div className="connection-banner" role="status"><CircleAlert size={17}/><span>{connectionError || 'Live stream unavailable. Retrying automatically; checking the local snapshot every five seconds.'}{lastUpdate && ` Last snapshot: ${lastUpdate.toLocaleTimeString()}.`}</span><button className="secondary" onClick={() => setAttempt(attempt + 1)}>Reconnect</button></div>}
+        {!state ? <Loading label="Connecting to the local inference engine…"/> : <>
           {state.challenge && <div className="challenge-banner"><CircleHelp size={18}/><span>{state.truth
             ? `Challenge result · ${labels[state.truth.decision]} · Ground truth ${state.truth.family}`
             : state.flows ? `Challenge decision · ${labels[state.chart.at(-1)?.decision ?? 'normal']}` : 'Jury challenge running'}</span>
@@ -544,7 +651,7 @@ function App() {
           {page === 'map' && <NetworkMap state={state} open={open} />}
           {page === 'investigate' && <Investigation selected={incident} open={open} state={state} ask={ask} update={setState} reportError={setError} />}
           {page === 'lab' && <Laboratory />}
-          {page === 'history' && <HistoryPage open={open} />}
+          {page === 'history' && <HistoryPage open={open} state={state} />}
         </>}
       </div>
     </main>
@@ -554,4 +661,10 @@ function App() {
   </div>
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+class ConsoleBoundary extends Component<{children: ReactNode}, {failed: boolean}> {
+  state = {failed: false}
+  static getDerivedStateFromError() {return {failed: true}}
+  render() {return this.state.failed ? <div className="workspace"><Failure message="The console could not render this view. Reload to recover; stored incidents remain in SQLite." retry={() => location.reload()}/></div> : this.props.children}
+}
+
+createRoot(document.getElementById('root')!).render(<ConsoleBoundary><App /></ConsoleBoundary>)

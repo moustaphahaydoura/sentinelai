@@ -43,7 +43,7 @@ class CommandModel(BaseModel):
 class ReplayCommand(CommandModel):
     action: Literal["start", "pause", "resume", "stop", "reset", "configure"]
     scenario: str | None = Field(default=None, max_length=40)
-    speed: float | None = Field(default=None, ge=.25, le=8)
+    speed: float | None = Field(default=None, ge=.25, le=8, strict=True)
     mode: Mode | None = None
 
 
@@ -245,6 +245,9 @@ class Replay:
                                  "quarantined": device["id"] in quarantines,
                                  "active_incidents": statistics["devices"].get(device["id"], {}).get("active", 0),
                                  "severity": statistics["devices"].get(device["id"], {}).get("severity")}} for device in DEVICES]
+        devices[0]["active_incidents"] = active
+        devices[0]["severity"] = next((level for level in ("Critical", "High", "Medium", "Low")
+            if any(dev["severity"] == level for dev in devices[1:])), None)
         return {
             "run": self.run, "status": self.status, "error": self.error,
             "scenario": self.scenario, "profile": selected["profile"],
@@ -383,9 +386,7 @@ def create_app(db=None):
 
     @api.get("/api/incidents/page")
     def incident_page(filters: Annotated[IncidentFilters, Query()]):
-        return {"items": api.state.store.list(**filters.store_filters(), limit=filters.limit, offset=filters.offset),
-                "statistics": api.state.store.statistics(**filters.store_filters()),
-                "limit": filters.limit, "offset": filters.offset}
+        return api.state.store.page(**filters.store_filters(), limit=filters.limit, offset=filters.offset)
 
     @api.get("/api/incidents.csv")
     def csv_report(filters: Annotated[IncidentFilters, Query()]):
@@ -488,8 +489,8 @@ def create_app(db=None):
         return {"answer": text, "evidence": evidence}
 
     dist = ROOT / "frontend" / "dist"
-    if dist.is_dir():
-        api.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+    if (dist / "assets").is_dir():
+        api.mount("/assets", StaticFiles(directory=dist / "assets", check_dir=False), name="assets")
 
     @api.get("/")
     def index():

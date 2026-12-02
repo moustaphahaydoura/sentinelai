@@ -1,0 +1,92 @@
+import {afterEach, test} from 'node:test'
+import assert from 'node:assert/strict'
+import {api, format, incidentId, labels, percent} from '../src/data.ts'
+import {incidentQuery, pageRange, parseRoute, scoreExplanation, severityOrder} from '../src/logic.ts'
+
+const originalFetch = globalThis.fetch
+afterEach(() => {globalThis.fetch = originalFetch})
+
+test('incident filters omit empty values and encode special characters safely', () => {
+  const query = new URLSearchParams(incidentQuery({q: ' SA-00010 & more ', status: '', severity: 'Critical', run: 'abc'}))
+  assert.equal(query.get('q'), 'SA-00010 & more')
+  assert.equal(query.get('severity'), 'Critical')
+  assert.equal(query.has('status'), false)
+  assert.equal([...query].length, 3)
+})
+
+test('exact last page and empty pagination have accurate counts', () => {
+  assert.equal(pageRange(0, 0, 0), '0 incidents')
+  assert.equal(pageRange(20, 4, 24), '21–24 of 24 incidents')
+  assert.equal(pageRange(0, 20, 20), '1–20 of 20 incidents')
+})
+
+test('incident links survive reload and reject invalid routes and identifiers', () => {
+  assert.deepEqual(parseRoute('#investigate/12'), {page: 'investigate', incident: 12})
+  assert.deepEqual(parseRoute('#lab'), {page: 'lab', incident: null})
+  assert.deepEqual(parseRoute('#map', 12), {page: 'map', incident: 12})
+  assert.deepEqual(parseRoute('#unknown'), {page: 'command', incident: null})
+  for (const id of ['-1', '0', 'abc', '1e3', '9007199254740992']) assert.equal(parseRoute('#investigate/' + id).incident, null)
+})
+
+test('AI explanations distinguish supervised, anomaly and review evidence', () => {
+  const limits = {attack: .8, anomaly: .6, review: .7}
+  assert.match(scoreExplanation('known', .8, .5, limits), /suspected attack/)
+  assert.match(scoreExplanation('anomaly', .2, .6, limits), /supervised score stayed below/)
+  assert.match(scoreExplanation('review', .75, .5, limits), /Neither alert threshold/)
+  assert.match(scoreExplanation('normal', .2, .5, limits), /does not guarantee safe/)
+  assert.deepEqual(severityOrder, ['Critical', 'High', 'Medium', 'Low'])
+})
+
+test('display formatting keeps incident identity and detector labels distinct', () => {
+  assert.equal(incidentId(42), 'SA-00042')
+  assert.equal(percent(.0947), '9.5%')
+  assert.equal(labels.known, 'Suspected attack')
+  assert.equal(labels.anomaly, 'Anomaly')
+  assert.notEqual(format(.0000012), '0')
+  assert.notEqual(format(.00000000001), '0')
+})
+
+test('API read uses same-origin credentials and supports cancellation', async () => {
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/api/state')
+    assert.equal(options.credentials, 'same-origin')
+    assert.equal(options.method, undefined)
+    assert.ok(options.signal instanceof AbortSignal)
+    return new Response(JSON.stringify({status: 'idle'}))
+  }
+  assert.deepEqual(await api('/state'), {status: 'idle'})
+})
+
+test('API mutations send an explicit JSON body and HTTP verb', async () => {
+  globalThis.fetch = async (url, options) => {
+    assert.equal(options.method, 'DELETE')
+    assert.equal(options.headers['Content-Type'], 'application/json')
+    assert.deepEqual(JSON.parse(options.body), {confirmed: true})
+    return new Response(JSON.stringify({quarantined: false}))
+  }
+  assert.equal((await api('/incidents/1/quarantine', {confirmed: true}, 'DELETE')).quarantined, false)
+})
+
+test('API validation details become useful errors', async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({detail: [{msg: 'Start must precede end'}]}), {status: 422})
+  await assert.rejects(api('/incidents'), /Start must precede end/)
+})
+
+test('API handles text errors and storage failures', async () => {
+  globalThis.fetch = async () => new Response('Unavailable', {status: 503})
+  await assert.rejects(api('/state'), /503/)
+  globalThis.fetch = async () => new Response(JSON.stringify({detail: 'Incident storage is temporarily unavailable.'}), {status: 503})
+  await assert.rejects(api('/incidents'), /storage is temporarily unavailable/)
+})
+
+test('API reports lost local connectivity without exposing a browser TypeError', async () => {
+  globalThis.fetch = async () => {throw new TypeError('Failed to fetch')}
+  await assert.rejects(api('/state'), /Check that launch.ps1 is running/)
+})
+
+test('API respects a cancelled view request', async () => {
+  const controller = new AbortController()
+  controller.abort()
+  globalThis.fetch = async (_, options) => {options.signal.throwIfAborted()}
+  await assert.rejects(api('/incidents', undefined, 'GET', controller.signal), {name: 'AbortError'})
+})
