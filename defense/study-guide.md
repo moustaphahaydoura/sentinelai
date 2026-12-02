@@ -30,6 +30,12 @@ Read each example alongside the listed code. Practice the question aloud before 
 
 **Suggested answer.** It records a simulated action and changes the displayed device state.
 
+The improved console also supports release and analyst notes. Both apply/release
+events appear on every existing incident for the affected run/device. New flows
+continue through the models and note an existing quarantine marker. No firewall
+or operating-system action takes place. Resolving an incident leaves its device
+marker in place until an explicit release.
+
 **Misconception.** An IDS alert confirms compromise.
 
 **Code.** [TTL rule](../src/evaluate.py) and [incident store](../app/store.py).

@@ -22,7 +22,7 @@ Run `./launch.ps1` in PowerShell and open `http://127.0.0.1:8000/`. Choose Reset
 3. **1:25–2:35 · Investigation.** Read the two scores and their thresholds. Point to one positive and one negative TreeSHAP term. “This explains the Random Forest score for this flow. We can check unusual measurements against normal reference values separately.” Open the assistant and ask **Why was this connection flagged?** Record the incident ID before switching scenarios.
 4. **2:35–3:35 · Unfamiliar traffic.** Choose **Unfamiliar traffic**. Open an amber incident and compare both scores. “The model in this scene trained and chose thresholds without Fuzzers. This row comes from the examples flagged by Isolation Forest alone. Across all 5,801 Fuzzers records, recall moved from 46.97% to 48.16%. We saw 69 extra detections and 944 extra normal alerts.” If asked about a zero-day, describe the benchmark family exclusion protocol.
 5. **3:35–4:30 · Rule versus hybrid.** Choose **Rule versus hybrid**. Scroll to **Replay comparison** and point to the counts as both detectors score the same records. “This sixty-flow sample illustrates the trade-off. The official test and strict test results are under AI Laboratory.” Show the 1% prevalence projection or the threshold slider if time permits.
-6. **4:30–5:45 · Response and report.** Open an active incident from the current run. Click **Acknowledge**, then **Start investigation**. Select **Simulate quarantine**, confirm, and check the changed device on the Network Map. Return to the incident and download the PDF. “We can reconstruct the observed flow, the model scores and the actions we took in the simulation.”
+6. **4:30–5:45 · Response and report.** Open an active incident from the current run. Click **Acknowledge**, then **Start investigation**. Save a short **Analyst note** describing the evidence. Select **Simulate quarantine**, confirm, and check the changed device on the Network Map. Return to Threat Investigation, use **Release simulated quarantine**, confirm, then **Resolve incident** and download the PDF. “We can reconstruct the flow evidence and our actions. The marker never blocks packets, and replay scoring continues.”
 7. **5:45–6:35 · Jury challenge.** Ask a jury member to select **Normal**, **Known**, or **Unfamiliar**. Wait for the model decision, then choose **Reveal ground truth**. Discuss the result even if the prediction disagrees with the label.
 
 ## Recovery and capture
@@ -31,3 +31,23 @@ Run `./launch.ps1` in PowerShell and open `http://127.0.0.1:8000/`. Choose Reset
 - If the explanation takes a few seconds, describe the score thresholds while it loads. The console caches the explanation after the first access.
 - For backup recording, capture the full browser at 1280×720 or higher. Start with the Command Center, capture the known incident's SHAP panel, the unfamiliar incident's scores, the AI Laboratory Fuzzers row, and the simulated quarantine map. Finish by scrolling the downloaded PDF slowly enough to read its timestamp and timeline.
 - For offline fallback, open the [backup captures and incident PDFs](backup/README.md). They were produced from a real run. Use the readout in this script to connect the screenshots to the experiment results.
+
+## Updated interface talking points
+
+- **Detection priority** is a documented analyst policy: Critical means both alert
+  thresholds crossed, High means supervised-only, Medium means anomaly-only and
+  Low means review-band. It is not a learned estimate of business impact or proof
+  of compromise. Open the incident for the policy reason.
+- The **Attack timeline** shows replay-time events. Device priority falls when
+  incidents resolve; observed flow totals remain historical counts for this run.
+- In **Reports & History**, select Current replay only, a device and a priority.
+  Search an exact `SA-` ID and show that the filtered CSV uses the same criteria.
+- Explain the **SHAP equation** as baseline plus all feature effects, with rounded
+  values. The visible list contains only the strongest contributions. SHAP explains
+  the Random Forest score; normal reference intervals describe anomaly evidence.
+- **Model card & calibration** uses the saved calibration experiment. Brier loss
+  worsened on both partitions, so calibration remains undeployed. Scores must not
+  be described as real-world attack probabilities.
+- The existing PowerPoint/cheat sheet retain their research claims and shorter
+  workflow. Use these notes for the additional controls. The backup screenshots
+  and sample incident PDFs have been refreshed from the improved application.

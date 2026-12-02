@@ -63,7 +63,19 @@ For anomaly evidence, the console shows observed numeric features outside the 5t
 
 FastAPI provides replay controls and streams state to a React console. SQLite stores flagged flows, status transitions, and simulated quarantine. The dashboard exposes measured detector time. Detailed TreeSHAP is computed on first incident access and cached. Benchmark replay runs with packaged models and requires no network connection after installation.
 
-Across 60 mixed replay flows on the test laptop, warmed median detector time was 123 ms and median scoring-to-storage pipeline time was 133 ms. The measured pipeline processed 6.92 flows per second before replay pacing. Median uncached TreeSHAP time was 1.61 seconds. A separate real WebSocket run of the mixed sequence at 8× streamed 60 results at 5.21 flows per second, with its first scored update arriving after 225 ms. These measurements depend on workload and hardware.
+The improved console adds a deterministic analyst triage policy without changing
+model predictions: Critical denotes both alert cutoffs crossed, High a supervised
+alert alone, Medium an anomaly-only alert and Low a review-band decision. These
+labels express investigation priority rather than calibrated compromise risk.
+Analyst notes and reversible simulated quarantine are recorded in incident
+timelines. Resolving an incident updates active device priority, while replay
+counts retain the historical observations. History supports device, priority,
+decision, run and timestamp filters with matching CSV exports. HTTP snapshot
+fallback and retry states improve demonstration recovery. These engineering
+features have automated workflow checks, but no analyst user study establishes a
+productivity or security-outcome improvement.
+
+In the original release benchmark across 60 mixed replay flows on the test laptop, warmed median detector time was 123 ms and median scoring-to-storage pipeline time was 133 ms. The measured pipeline processed 6.92 flows per second before replay pacing. Median uncached TreeSHAP time was 1.61 seconds. A separate original real WebSocket run of the mixed sequence at 8× streamed 60 results at 5.21 flows per second, with its first scored update arriving after 225 ms. These historical measurements depend on workload and hardware. The improved application's rehearsal is recorded separately in `reports/application-verification.json`; it does not replace the saved model evaluation or establish a new throughput claim.
 
 The multiclass models reached macro F1 of 0.480 and 0.499 on the official test, including weak Analysis and Backdoor scores. The console therefore withholds family predictions. Known labels can be displayed as benchmark ground truth.
 

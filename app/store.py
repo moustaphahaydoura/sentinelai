@@ -234,8 +234,8 @@ def export_pdf(record):
 
     add("SENTINELAI / INCIDENT REPORT", "Heading2")
     add(f"Incident SA-{record['id']:05d}", "Heading1")
-    add(f"{record['status']} · {record['risk']} risk · {record['at']}")
-    add(f"{record['severity']} analyst priority. {record['severity_reason']}")
+    add(f"{record['status']} · {record['severity']} priority · {record['at']}")
+    add(record["severity_reason"])
     add(f"{record['device']} · {record['source']} · {record['scenario']}")
     add(f"Profile {record['model_profile']} · Mode {record['mode']} · Model {record['version']}")
     add(f"Simulated quarantine {'applied' if record['quarantined'] else 'inactive'}")

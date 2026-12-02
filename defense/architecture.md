@@ -51,3 +51,17 @@ flowchart TD
 ```
 
 Review-band decisions appear in the incident queue. Binary detection metrics treat them as non-alerts. Campus identity assignment affects presentation and incident state only.
+
+## Analyst triage and response
+
+The frozen model decision feeds a separate, deterministic analyst priority policy:
+Critical when both alert thresholds cross, High for supervised-only alerts,
+Medium for anomaly-only alerts, and Low for review-band cases. The policy never
+uses benchmark ground truth and does not change the research metrics.
+
+SQLite retains notes, forward status transitions, and simulated quarantine apply
+and release events. A device action is recorded on all its existing incidents in
+that run. Future incidents record an existing marker. Replay scoring continues.
+The map derives active priority from unresolved incidents, while historical
+detection counts remain available after resolution. Paginated search and totals
+share one read transaction. HTTP snapshots supplement WebSocket reconnection.

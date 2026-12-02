@@ -10,7 +10,8 @@ SentinelAI is an offline network intrusion detection console for a simulated uni
 
 ## Run the demo
 
-Use Python 3.12, Node.js and PowerShell. From the repository root:
+Use **64-bit Python 3.12**, **Node.js 22.18 or newer** and PowerShell. Keep Python
+3.12 for the pinned NumPy and scikit-learn model environment. From the repository root:
 
 ```powershell
 .\launch.ps1 -Setup  # first run installs dependencies and builds the frontend
@@ -18,6 +19,18 @@ Use Python 3.12, Node.js and PowerShell. From the repository root:
 ```
 
 Open [SentinelAI on localhost](http://127.0.0.1:8000/) and select **Demo mode**. The saved model release and replay rows load at startup. The demo uses synthetic device assignments and replay timestamps. Quarantine changes the simulation and the incident timeline.
+
+Setup needs internet access to install the pinned Python and npm packages. Once
+setup succeeds, the launcher, model inference, charts, assistant, notes and reports
+work offline. The frontend uses system fonts and bundled assets. Node is needed
+for setup/development, not for subsequent launches. Use `./launch.ps1 -Port 8765`
+if port 8000 is busy, then open the matching localhost port. Stop with Ctrl+C.
+
+The launcher selects Python 3.12 through `py -3.12` or a matching `python` on PATH.
+If it reports a wrong existing virtual environment, rename `.venv`, install Python
+3.12, and rerun setup. If PowerShell blocks scripts, run this trusted local script
+according to your university's execution policy. Do not disable machine security
+settings. Run one server process/worker bound to loopback.
 
 On macOS or Linux:
 
@@ -27,6 +40,50 @@ python3.12 -m venv .venv
 (cd frontend && npm ci && npm run build)
 .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
+
+## Console features
+
+- **Command Center:** actual replay counters, cumulative decision chart, priority
+  distribution, latest-event timeline and same-flow TTL/hybrid comparison.
+- **Network Map:** five synthetic campus devices, flow totals, unresolved incident
+  counts, highest active priority and explicit simulated quarantine markers.
+  Device queries are filtered on the server by replay run and endpoint.
+- **Threat Investigation:** thresholds captured at detection, signed TreeSHAP
+  contributions, baseline-plus-effects readout, normal training reference bands,
+  forward status transitions, analyst notes and a timestamped audit trail.
+- **Reports & History:** exact `SA-00042` lookup, text/scenario search, status,
+  severity, decision, device, current-run and inclusive timestamp filters. Date
+  inputs use local time and the API receives timezone-aware timestamps. Pagination
+  includes totals from a consistent SQLite read. CSV exports use the same filters.
+- **AI Laboratory:** saved partition/mode/detector metrics, confusion matrices,
+  precision–recall curves, validation-only threshold exploration, global SHAP,
+  held-out-family results and an evidence-based calibration/model card.
+- **Recovery and accessibility:** cancellable requests, loading placeholders,
+  useful errors/retry actions, stream reconnect with HTTP snapshot fallback,
+  keyboard focus, reduced-motion support, mobile navigation and reloadable incident
+  links. The offline assistant uses local evidence templates; it is not an LLM.
+
+### Severity and simulated response
+
+| Analyst priority | Evidence policy |
+| --- | --- |
+| Critical | Supervised attack and anomaly cutoffs both crossed |
+| High | Supervised attack cutoff crossed without an anomaly alert |
+| Medium | Anomaly cutoff crossed without a supervised alert |
+| Low | Review-band decision without either alert cutoff crossing |
+
+This is a transparent **triage policy**, not a learned risk score, a calibrated
+attack probability or confirmation of compromise. It uses detector evidence only,
+not benchmark labels. It leaves v1 predictions and research metrics unchanged.
+The map shows the highest priority among each device's unresolved incidents.
+
+Status advances through Open → Acknowledged → Investigating → Resolved. Save an
+analyst note to record evidence or a disposition. **Simulate quarantine** and
+**Release simulated quarantine** require explicit confirmation and record actions
+on all existing incidents for that run/device. New incidents record an existing
+quarantine marker. Replay continues scoring: these actions do not touch packets,
+the Windows firewall, services, network adapters or real endpoints. Resolving an
+incident does not implicitly release its device marker.
 
 ## Results
 
@@ -44,6 +101,61 @@ python3.12 -m venv .venv
 .venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe -m src.sentinel_benchmark
 ```
+
+To open notebooks, install Jupyter separately into the research environment.
+Raw CSVs are not bundled. The runtime needs only the existing model/replay files.
+`requirements.txt` now delegates to the pinned runtime rather than the obsolete
+Streamlit dependency list. Training/reproduction scripts write model/results
+artifacts: use a separate checkout to experiment without replacing the release.
+
+## Verify the application
+
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+Push-Location frontend
+npm.cmd test
+npm.cmd run build
+Pop-Location
+# In another terminal, with launch.ps1 running:
+.venv\Scripts\python.exe -m src.sentinel_release_check
+# For an alternate port:
+.venv\Scripts\python.exe -m src.sentinel_release_check --url http://127.0.0.1:8765
+```
+
+The HTTP/WebSocket rehearsal runs all seven scenarios, checks actual inference,
+SHAP additivity, response steps, notes, quarantine release, filtered exports and
+challenge reveals. It writes `reports/application-verification.json` and refreshes
+the two sample PDFs in `defense/backup/`. It adds demonstration incidents and ends
+with a replay reset. It does not rewrite saved research evaluation results.
+Build before running API tests; avoid rebuilding `dist/` while serving it.
+
+See [audit, change inventory and test results](IMPROVEMENTS.md) for the completed
+improvement stages, security review and verification limits.
+
+## API and local storage
+
+Existing endpoints remain compatible. `/api/incidents` still returns a list;
+`/api/incidents/page` additionally returns `items`, `statistics`, `limit`, `offset`.
+Both accept `q`, `status`, `severity`, `decision`, `device`, `run`, `start`, `end`,
+`limit` (1–150) and nonnegative `offset`. CSV accepts the same filters and exports
+all matching rows. `start`/`end` require an ISO timestamp with timezone.
+
+`POST /api/incidents/{id}/notes` accepts `{"text":"Reviewed evidence"}` (2–1500
+characters). `POST`/`DELETE /api/incidents/{id}/quarantine` require the JSON boolean
+`{"confirmed":true}`. `GET /api/model-card` returns release/calibration disclosures.
+Unknown command/filter fields and invalid transitions return 422/409; temporary
+SQLite failures return a retryable 503. CSV text is protected against spreadsheet
+formula interpretation. Mutations and WebSockets reject foreign origins; browser
+security headers protect the local console. These controls do not provide user
+authentication or make the application suitable for public hosting.
+
+SQLite lives in `runtime/history.sqlite3`, with WAL journaling, foreign keys,
+transactional updates, busy timeout and query indexes. Stop the server before
+backing up the **entire runtime directory**. `SENTINEL_DB` can select a different
+database path. Restarting/resetting retains historical incidents and audit trails;
+current replay counters start fresh. The existing schema needs no destructive
+migration. Only load trusted packaged joblib files: checksums establish integrity,
+not authenticity against an attacker who can replace the manifest too.
 
 For training, place the official CSVs in `data/raw/` with the downloader. If the mirror is unavailable, retrieve the train and test partitions from UNSW Canberra and verify the checksums. Follow the dataset's academic-use terms. Stop the console before regenerating model artifacts. [UNSW Canberra dataset and terms](https://research.unsw.edu.au/projects/unsw-nb15-dataset)
 

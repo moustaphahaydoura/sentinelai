@@ -5,8 +5,10 @@ if ($Setup) {
     if (-not (Test-Path -LiteralPath '.venv\Scripts\python.exe')) {
         $python312 = $null
         if (Get-Command py -ErrorAction SilentlyContinue) {
-            $candidate = & py -3.12 -c 'import sys; print(sys.executable)' 2>$null
-            if ($LASTEXITCODE -eq 0) { $python312 = $candidate }
+            try {
+                $candidate = & py -3.12 -c 'import sys; print(sys.executable)' 2>$null
+                if ($LASTEXITCODE -eq 0) { $python312 = $candidate }
+            } catch { $python312 = $null }
         }
         if (-not $python312 -and (Get-Command python -ErrorAction SilentlyContinue)) {
             $candidate = & python -c 'import sys; print(sys.executable if sys.version_info[:2] == (3,12) else "")'

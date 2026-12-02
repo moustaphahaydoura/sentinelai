@@ -1,8 +1,13 @@
 # Offline demo backups
 
-The screenshots were captured in Chrome from the production build while it used the packaged models and replay fixtures. The PDFs were downloaded from the local API after real replay and incident updates. Incident identifiers and timings differ between these captures because each replay starts a fresh run.
+The screenshots were refreshed from the improved local production build using
+the packaged models and replay fixtures. They show actual scored flows, priority
+badges, model evidence and the simulated response. The sample PDFs were refreshed
+by the application release rehearsal after actual inference and incident updates.
+Incident identifiers and timings differ across runs. Screenshot counters describe
+the displayed replay sample and are not population accuracy estimates.
 
-1. [Command Center](command-center.jpg) shows results from the known benchmark replay.
+1. [Command Center](command-center.jpg) shows the mixed benchmark replay and priority distribution.
 2. [Investigation](investigation.jpg) shows the incident's two scores, TreeSHAP, and the investigation evidence.
 3. [Network Map](network-map.jpg) shows a device marked with simulated quarantine.
 4. [AI Laboratory](ai-laboratory.jpg) shows the saved evaluation and the held-out Fuzzers comparison.
