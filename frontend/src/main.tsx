@@ -463,8 +463,8 @@ function Laboratory() {
     </Panel>
     <div className="lab-grid">
       <Panel title="Global TreeSHAP importance" detail={`Mean absolute grouped contribution over ${data.shap.sample_n} validation flows`}>
-        <div className="chart tall"><ResponsiveContainer><BarChart data={data.shap.importance.slice(0, 8)} layout="vertical" margin={{top: 0, right: 20, left: 5, bottom: 8}}>
-          <XAxis type="number" stroke={chartTheme.axis} /><YAxis type="category" dataKey="feature" width={97} stroke={chartTheme.axis} />
+        <div className="chart tall" style={{height: 290}}><ResponsiveContainer><BarChart data={data.shap.importance.slice(0, 8)} layout="vertical" margin={{top: 0, right: 20, left: 5, bottom: 8}}>
+          <XAxis type="number" stroke={chartTheme.axis} /><YAxis type="category" dataKey="feature" interval={0} tick={{fontSize: 12}} width={130} stroke={chartTheme.axis} />
           <Tooltip contentStyle={tooltip} /><Bar dataKey="importance" name="Mean |SHAP|" fill={chartTheme.teal} radius={[0, 4, 4, 0]} />
         </BarChart></ResponsiveContainer></div>
       </Panel>

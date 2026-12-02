@@ -100,7 +100,7 @@ never overwrite the validated release or tune on test labels.
   fallback snapshots, visible disconnect warnings and reloadable incident links.
   A rehearsal regression fix preserves the selected investigation across pages.
 - Plain-language decision evidence, distinct score scales, signed SHAP effects,
-  additive baseline readout, calibration evidence and model limitations. Small
+  additive baseline readout, all eight global SHAP feature labels, calibration evidence and model limitations. Small
   measured values retain significant digits instead of rounding to zero.
 - Application/chart/topology bundles are separate for caching. All remain bundled
   locally and are loaded eagerly; this is not a measured initial-load speed claim.
@@ -233,9 +233,9 @@ The following inventory compares the final improvement checkout with local `main
 | M | `defense/study-guide.md` |
 | A | `frontend/dist/assets/charts-D5Ds0IKF.js` |
 | D | `frontend/dist/assets/index-B7imrDNV.js` |
+| A | `frontend/dist/assets/index-BYfNFcSP.js` |
 | D | `frontend/dist/assets/index-BcAmP-gI.css` |
 | A | `frontend/dist/assets/index-DyFxreqz.css` |
-| A | `frontend/dist/assets/index-Y1790qdE.js` |
 | A | `frontend/dist/assets/topology-BphrGK8K.js` |
 | M | `frontend/dist/index.html` |
 | M | `frontend/package-lock.json` |
