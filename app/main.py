@@ -2,17 +2,19 @@
 import asyncio
 from collections import Counter
 from contextlib import asynccontextmanager, suppress
+from datetime import datetime, timezone
 import json
 import logging
 import os
+import sqlite3
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Query, Request, WebSocket
-from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel, Field
+from fastapi.responses import FileResponse, JSONResponse, Response
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocketDisconnect
@@ -34,24 +36,88 @@ Status = Literal["Open", "Acknowledged", "Investigating", "Resolved"]
 log = logging.getLogger(__name__)
 
 
-class ReplayCommand(BaseModel):
+class CommandModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+class ReplayCommand(CommandModel):
     action: Literal["start", "pause", "resume", "stop", "reset", "configure"]
     scenario: str | None = Field(default=None, max_length=40)
     speed: float | None = Field(default=None, ge=.25, le=8)
     mode: Mode | None = None
 
 
-class StatusChange(BaseModel):
+class StatusChange(CommandModel):
     status: Literal["Acknowledged", "Investigating", "Resolved"]
 
 
-class Quarantine(BaseModel):
-    confirmed: Literal[True]
+class Quarantine(CommandModel):
+    confirmed: StrictBool
+
+    @field_validator("confirmed")
+    @classmethod
+    def explicit_confirmation(cls, value):
+        if value is not True:
+            raise ValueError("Explicit confirmation is required for this simulated action")
+        return value
 
 
-class Question(BaseModel):
+class Note(CommandModel):
+    text: str = Field(min_length=2, max_length=1500)
+
+    @field_validator("text")
+    @classmethod
+    def clean_text(cls, value):
+        value = value.strip()
+        if len(value) < 2 or any(ord(char) < 32 and char not in "\n\t" for char in value):
+            raise ValueError("Enter at least two visible characters without control characters")
+        return value
+
+
+class Question(CommandModel):
     question: str = Field(min_length=2, max_length=360)
     incident: int | None = Field(default=None, gt=0)
+
+    @field_validator("question")
+    @classmethod
+    def visible_question(cls, value):
+        if len(value.strip()) < 2:
+            raise ValueError("Enter a question")
+        return value.strip()
+
+
+class IncidentFilters(CommandModel):
+    status: Status | None = None
+    q: str = Field(default="", max_length=80)
+    device: Literal["gateway", "library", "research", "admin", "dns"] | None = None
+    decision: Literal["known", "anomaly", "review"] | None = None
+    severity: Literal["Critical", "High", "Medium", "Low"] | None = None
+    run: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
+    start: datetime | None = None
+    end: datetime | None = None
+    limit: int = Field(default=80, ge=1, le=150)
+    offset: int = Field(default=0, ge=0)
+
+    @field_validator("start", "end")
+    @classmethod
+    def aware_time(cls, value):
+        if value is not None and value.tzinfo is None:
+            raise ValueError("Date filters must include a timezone")
+        return value
+
+    @model_validator(mode="after")
+    def ordered_dates(self):
+        if self.start and self.end and self.start > self.end:
+            raise ValueError("Start must precede end")
+        return self
+
+    def store_filters(self):
+        values = self.model_dump(exclude={"limit", "offset", "q"})
+        values["query"] = self.q
+        for key in ("start", "end"):
+            if values[key] is not None:
+                values[key] = values[key].astimezone(timezone.utc).isoformat(timespec="milliseconds")
+        return values
 
 
 class Replay:
@@ -170,12 +236,15 @@ class Replay:
     def state(self):
         selected = self.scenarios[self.scenario]
         quarantines = self.store.quarantines(self.run)
-        active = self.store.active(self.run)
+        statistics = self.store.statistics(run=self.run)
+        active = statistics["active"]
         flows = sum(self.counts.values())
         devices = [{**device, **{"flows": sum(self.device_counts[device["id"]].values()),
                                  "alerts": sum(n for k, n in self.device_counts[device["id"]].items() if k != "normal"),
                                  "high": self.device_counts[device["id"]]["known"],
-                                 "quarantined": device["id"] in quarantines}} for device in DEVICES]
+                                 "quarantined": device["id"] in quarantines,
+                                 "active_incidents": statistics["devices"].get(device["id"], {}).get("active", 0),
+                                 "severity": statistics["devices"].get(device["id"], {}).get("severity")}} for device in DEVICES]
         return {
             "run": self.run, "status": self.status, "error": self.error,
             "scenario": self.scenario, "profile": selected["profile"],
@@ -184,8 +253,9 @@ class Replay:
             "suspicious": flows - self.counts["normal"], "active_incidents": active,
             "active_devices": sum(device["flows"] > 0 for device in devices),
             "latency_ms": self.latency / flows if flows else None, "devices": devices,
+            "statistics": statistics,
             "chart": self.events[-60:],
-            "recent": [{field: record[field] for field in ("id", "at", "device", "decision", "risk", "status", "attack_score")}
+            "recent": [{field: record[field] for field in ("id", "at", "device", "decision", "risk", "severity", "status", "attack_score")}
                        for record in self.store.list(run=self.run, limit=8)],
             "comparison": None if selected.get("challenge") and not self.revealed else self.compare,
             "challenge": bool(selected.get("challenge")), "truth": self.last_truth if self.revealed else None,
@@ -196,8 +266,13 @@ class Replay:
 def allowed_origin(origin, host):
     if origin is None:
         return True
-    url = urlsplit(origin)
-    return url.scheme in {"http", "https"} and url.netloc.casefold() == host.casefold()
+    try:
+        url = urlsplit(origin)
+        return (url.scheme in {"http", "https"} and not url.username and not url.password
+                and not url.query and not url.fragment and url.path in {"", "/"}
+                and url.netloc.casefold() == host.casefold())
+    except ValueError:
+        return False
 
 
 def create_app(db=None):
@@ -209,18 +284,31 @@ def create_app(db=None):
         api.state.store = Store(db or Path(os.getenv("SENTINEL_DB", ROOT / "runtime" / "history.sqlite3")))
         api.state.replay = Replay(api.state.store, engine, scenarios)
         api.state.explanation_lock = asyncio.Lock()
-        yield
-        await api.state.replay.halt()
+        try:
+            yield
+        finally:
+            await api.state.replay.halt()
 
     api = FastAPI(title="SentinelAI", lifespan=lifespan, docs_url=None, redoc_url=None)
     api.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver", "::1"])
 
+    @api.exception_handler(sqlite3.OperationalError)
+    async def database_error(request: Request, error):
+        log.exception("SQLite operation failed", exc_info=error)
+        return JSONResponse(status_code=503, content={"detail": "Incident storage is temporarily unavailable. Retry the operation."},
+                            headers={"Retry-After": "2"})
+
     @api.middleware("http")
     async def same_origin(request: Request, call_next):
-        if request.method not in {"GET", "HEAD"} and not allowed_origin(request.headers.get("origin"), request.headers.get("host", "")):
-            return Response(status_code=403)
+        if request.method not in {"GET", "HEAD"} and (request.headers.get("sec-fetch-site") == "cross-site" or
+                not allowed_origin(request.headers.get("origin"), request.headers.get("host", ""))):
+            return JSONResponse({"detail": "Cross-origin changes are not allowed"}, status_code=403)
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
         return response
@@ -290,13 +378,18 @@ def create_app(db=None):
             return
 
     @api.get("/api/incidents")
-    def incidents(status: Status | None = None, q: str = Query("", max_length=80),
-                  limit: int = Query(80, ge=1, le=150), offset: int = Query(0, ge=0)):
-        return api.state.store.list(status=status, query=q, limit=limit, offset=offset)
+    def incidents(filters: Annotated[IncidentFilters, Query()]):
+        return api.state.store.list(**filters.store_filters(), limit=filters.limit, offset=filters.offset)
+
+    @api.get("/api/incidents/page")
+    def incident_page(filters: Annotated[IncidentFilters, Query()]):
+        return {"items": api.state.store.list(**filters.store_filters(), limit=filters.limit, offset=filters.offset),
+                "statistics": api.state.store.statistics(**filters.store_filters()),
+                "limit": filters.limit, "offset": filters.offset}
 
     @api.get("/api/incidents.csv")
-    def csv_report(status: Status | None = None, q: str = Query("", max_length=80)):
-        records = api.state.store.list(status=status, query=q, limit=-1)
+    def csv_report(filters: Annotated[IncidentFilters, Query()]):
+        records = api.state.store.list(**filters.store_filters(), limit=-1)
         return Response(export_csv(records), media_type="text/csv",
                         headers={"Content-Disposition": 'attachment; filename="sentinel-incidents.csv"'})
 
@@ -316,6 +409,27 @@ def create_app(db=None):
         incident_or_404(incident_id)
         api.state.store.quarantine(incident_id)
         return incident_or_404(incident_id)
+
+    @api.delete("/api/incidents/{incident_id}/quarantine")
+    def release_quarantine(incident_id: int, request: Quarantine):
+        incident_or_404(incident_id)
+        api.state.store.quarantine(incident_id, enabled=False)
+        return incident_or_404(incident_id)
+
+    @api.post("/api/incidents/{incident_id}/notes")
+    def note(incident_id: int, request: Note):
+        incident_or_404(incident_id)
+        api.state.store.add_note(incident_id, request.text)
+        return incident_or_404(incident_id)
+
+    @api.get("/api/model-card")
+    def model_card():
+        return {"version": api.state.replay.engine.manifest["version"], "checksums_verified": True,
+                "calibration": json.loads((RESULTS / "calibration.json").read_text(encoding="utf-8")),
+                "limitations": ["Scores are not calibrated probabilities of a real-world attack.",
+                    "TreeSHAP explains the supervised score, not the Isolation Forest decision or causality.",
+                    "Severity is an analyst triage policy and does not change model predictions.",
+                    "Device identities, timestamps and quarantine are simulated; replay scoring continues during quarantine."]}
 
     @api.get("/api/incidents/{incident_id}/report.pdf")
     async def pdf_report(incident_id: int):

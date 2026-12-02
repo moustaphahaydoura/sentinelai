@@ -5,11 +5,14 @@ from io import BytesIO, StringIO
 import csv
 import json
 import sqlite3
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+
+from app.triage import SEVERITIES, severity
 
 
 TRANSITIONS = {"Open": "Acknowledged", "Acknowledged": "Investigating", "Investigating": "Resolved"}
@@ -23,7 +26,7 @@ def now():
 
 class Store:
     def __init__(self, path):
-        self.path = path
+        self.path = path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         with closing(self.connect()) as conn, conn:
             conn.executescript("""
@@ -33,6 +36,8 @@ class Store:
                     decision TEXT NOT NULL, status TEXT NOT NULL, evidence TEXT NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS incidents_run ON incidents(run);
+                CREATE INDEX IF NOT EXISTS incidents_run_device_status ON incidents(run,device,status);
+                CREATE INDEX IF NOT EXISTS incidents_at ON incidents(at);
                 CREATE TABLE IF NOT EXISTS timeline (
                     id INTEGER PRIMARY KEY, incident INTEGER NOT NULL REFERENCES incidents(id),
                     at TEXT NOT NULL, action TEXT NOT NULL
@@ -40,12 +45,14 @@ class Store:
                 CREATE TABLE IF NOT EXISTS quarantine (
                     run TEXT NOT NULL, device TEXT NOT NULL, PRIMARY KEY(run,device)
                 );
+                CREATE INDEX IF NOT EXISTS timeline_incident ON timeline(incident,id);
             """)
 
     def connect(self):
         conn = sqlite3.connect(self.path, timeout=5)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("PRAGMA busy_timeout=5000")
         return conn
 
     def record(self, event):
@@ -55,23 +62,66 @@ class Store:
             incident = cur.lastrowid
             conn.execute("INSERT INTO timeline(incident,at,action) VALUES(?,?,?)",
                          (incident, event["at"], "Detection recorded"))
+            if conn.execute("SELECT 1 FROM quarantine WHERE run=? AND device=?", (event["run"], event["device"])).fetchone():
+                conn.execute("INSERT INTO timeline(incident,at,action) VALUES(?,?,?)",
+                             (incident, event["at"], "Device already marked as simulated quarantine; replay scoring continues"))
             return incident
 
-    def list(self, run=None, status=None, query="", limit=150, offset=0):
-        query = query.casefold()
+    @staticmethod
+    def where(run=None, status=None, query="", device=None, decision=None, severity=None, start=None, end=None):
+        clauses, params = [], []
+        for column, value in (("run", run), ("status", status), ("device", device), ("decision", decision)):
+            if value is not None:
+                clauses.append(f"{column}=?")
+                params.append(value)
+        for operator, value in ((">=", start), ("<=", end)):
+            if value is not None:
+                clauses.append(f"at{operator}?")
+                params.append(value)
+        if severity:
+            clauses.append("(" + SEVERITY_SQL + ")=?")
+            params.append(severity)
+        query = query.strip().casefold()
         if query.startswith("sa-") and query[3:].isdigit():
-            query = str(int(query[3:]))
-        sql = ("SELECT * FROM incidents WHERE (? IS NULL OR run=?) AND (? IS NULL OR status=?) "
-               "AND (?='' OR instr(lower(CAST(id AS TEXT)||' '||device||' '||decision||' '||status),?)>0) "
-               "ORDER BY id DESC LIMIT ? OFFSET ?")
+            clauses.append("id=?")
+            params.append(int(query[3:]))
+        elif query:
+            clauses.append("instr(lower(CAST(id AS TEXT)||' '||device||' '||decision||' '||status||' '||"
+                           "coalesce(json_extract(evidence,'$.scenario'),'')),?)>0")
+            params.append(query)
+        return " AND ".join(clauses) or "1", params
+
+    def list(self, run=None, status=None, query="", limit=150, offset=0, **filters):
+        where, params = self.where(run=run, status=status, query=query, **filters)
+        sql = f"SELECT * FROM incidents WHERE {where} ORDER BY id DESC LIMIT ? OFFSET ?"
         with closing(self.connect()) as conn:
-            return [self.unpack(row) for row in conn.execute(sql, (run, run, status, status, query, query, limit, offset))]
+            return [self.unpack(row) for row in conn.execute(sql, [*params, limit, offset])]
+
+    def statistics(self, **filters):
+        where, params = self.where(**filters)
+        with closing(self.connect()) as conn:
+            rows = conn.execute(f"SELECT device,status,decision,({SEVERITY_SQL}) AS severity,count(*) AS n "
+                                f"FROM incidents WHERE {where} GROUP BY device,status,decision,severity", params)
+            stats = {"total": 0, "active": 0, "severities": dict.fromkeys(SEVERITIES, 0),
+                     "statuses": dict.fromkeys([*TRANSITIONS, "Resolved"], 0), "devices": {}}
+            for row in rows:
+                stats["total"] += row["n"]
+                stats["severities"][row["severity"]] += row["n"]
+                stats["statuses"][row["status"]] += row["n"]
+                if row["status"] != "Resolved":
+                    stats["active"] += row["n"]
+                    dev = stats["devices"].setdefault(row["device"], {"active": 0, "severity": "Low"})
+                    dev["active"] += row["n"]
+                    if SEVERITIES.index(row["severity"]) < SEVERITIES.index(dev["severity"]):
+                        dev["severity"] = row["severity"]
+            return stats
 
     @staticmethod
     def unpack(row):
         record = json.loads(row["evidence"])
         record.pop("raw_features", None)
         record.update(id=row["id"], status=row["status"])
+        record["severity"], record["severity_reason"] = severity(record)
         if record.get("challenge"):
             record.pop("truth", None)
             record.pop("family", None)
@@ -119,12 +169,28 @@ class Store:
             conn.execute("INSERT INTO timeline(incident,at,action) VALUES(?,?,?)", (incident, now(), status))
             return True
 
-    def quarantine(self, incident):
+    def add_note(self, incident, text):
         with closing(self.connect()) as conn, conn:
-            cur = conn.execute("INSERT OR IGNORE INTO quarantine SELECT run,device FROM incidents WHERE id=?", (incident,))
+            conn.execute("INSERT INTO timeline(incident,at,action) VALUES(?,?,?)",
+                         (incident, now(), "Analyst note: " + text))
+
+    def quarantine(self, incident, enabled=True):
+        with closing(self.connect()) as conn, conn:
+            # Acquire the writer lock before reading so concurrent requests remain idempotent.
+            conn.execute("BEGIN IMMEDIATE")
+            record = conn.execute("SELECT run,device FROM incidents WHERE id=?", (incident,)).fetchone()
+            if enabled:
+                cur = conn.execute("INSERT OR IGNORE INTO quarantine(run,device) VALUES(?,?)", tuple(record))
+            else:
+                cur = conn.execute("DELETE FROM quarantine WHERE run=? AND device=?", tuple(record))
             if cur.rowcount:
-                conn.execute("INSERT INTO timeline(incident,at,action) VALUES(?,?,?)",
-                             (incident, now(), "Simulated quarantine applied"))
+                conn.execute("INSERT INTO timeline(incident,at,action) SELECT id,?,? FROM incidents WHERE run=? AND device=?",
+                             (now(), "Simulated quarantine " + ("applied" if enabled else "released"), *tuple(record)))
+
+
+SEVERITY_SQL = """CASE WHEN decision='known' THEN
+    CASE WHEN json_extract(evidence,'$.anomaly_score') >= json_extract(evidence,'$.thresholds.anomaly')
+    THEN 'Critical' ELSE 'High' END WHEN decision='anomaly' THEN 'Medium' ELSE 'Low' END"""
 
 
 def summary(record):
@@ -135,12 +201,15 @@ def summary(record):
 
 
 def export_csv(records):
-    fields = ["id", "at", "source", "scenario", "device", "decision", "status", "risk", "attack_score",
+    fields = ["id", "at", "source", "scenario", "device", "decision", "status", "risk", "severity", "severity_reason", "attack_score",
               "anomaly_score", "rule_flag", "latency_ms", "mode", "model_profile", "truth", "family"]
     output = StringIO()
     writer = csv.DictWriter(output, fields, extrasaction="ignore")
     writer.writeheader()
-    writer.writerows(records)
+    for record in records:
+        # Keep spreadsheet applications from interpreting exported text as formulas.
+        writer.writerow({key: "'" + value if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@"))
+                         else value for key, value in record.items()})
     return output.getvalue()
 
 
@@ -159,6 +228,7 @@ def export_pdf(record):
     add("SENTINELAI / INCIDENT REPORT", "Heading2")
     add(f"Incident SA-{record['id']:05d}", "Heading1")
     add(f"{record['status']} · {record['risk']} risk · {record['at']}")
+    add(f"{record['severity']} analyst priority. {record['severity_reason']}")
     add(f"{record['device']} · {record['source']} · {record['scenario']}")
     add(f"Profile {record['model_profile']} · Mode {record['mode']} · Model {record['version']}")
     add(f"Simulated quarantine {'applied' if record['quarantined'] else 'inactive'}")
@@ -168,6 +238,7 @@ def export_pdf(record):
     add(f"Supervised attack score {record['attack_score']:.3f} (threshold {record['thresholds']['attack']:.3f}).")
     add(f"Isolation Forest score {record['anomaly_score']:.3f} (threshold {record['thresholds']['anomaly']:.3f}).")
     add("Device identities are simulated. Timestamps mark replay, and quarantine is a local simulation.")
+    add("Scores are not calibrated attack probabilities. Severity is a triage policy, not a model prediction.")
     if record.get("explanation"):
         add("TreeSHAP contributions to the supervised score", "Heading2")
         for item in record["explanation"]["shap"][:5]:
