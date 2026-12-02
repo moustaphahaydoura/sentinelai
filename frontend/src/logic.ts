@@ -1,4 +1,18 @@
 import type { Decision, Page, Threshold } from './data'
+import type { NodeChange } from '@xyflow/react'
+
+export type NodeMeasurements = Record<string, {width: number; height: number}>
+
+export function retainNodeMeasurements(previous: NodeMeasurements, changes: NodeChange[]): NodeMeasurements {
+  let next = previous
+  for (const change of changes) {
+    if (change.type !== 'dimensions' || !change.dimensions) continue
+    const {width, height} = change.dimensions
+    if (next[change.id]?.width === width && next[change.id]?.height === height) continue
+    next = {...next, [change.id]: {width, height}}
+  }
+  return next
+}
 
 export const severityOrder = ['Critical', 'High', 'Medium', 'Low'] as const
 export const severityTone = {Critical: 'critical', High: 'known', Medium: 'anomaly', Low: 'neutral'} as const

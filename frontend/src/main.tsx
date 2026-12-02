@@ -17,7 +17,7 @@ import {
   type Mode, type Page, type Recent, type ReplayCommand, type Scenario, type State, type Status,
   type Severity, type IncidentPage, type ModelCard,
 } from './data'
-import { incidentQuery, pageRange, parseRoute, scoreExplanation, severityOrder, severityTone } from './logic'
+import { incidentQuery, pageRange, parseRoute, retainNodeMeasurements, scoreExplanation, severityOrder, severityTone, type NodeMeasurements } from './logic'
 
 const navigation = [
   { id: 'command', label: 'Command Center', icon: LayoutGrid },
@@ -183,6 +183,7 @@ function CommandCenter({ state, scenarios, operate, busy, open, navigate }: {
 
 function NetworkMap({ state, open }: { state: State; open: (id: number) => void }) {
   const [selected, setSelected] = useState('gateway')
+  const [measurements, setMeasurements] = useState<NodeMeasurements>({})
   const [items, setItems] = useState<Recent[]>([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -202,6 +203,7 @@ function NetworkMap({ state, open }: { state: State; open: (id: number) => void 
   const tone = (dev: Device) => dev.quarantined ? 'quarantine' : dev.severity ? severityTone[dev.severity] : dev.flows ? 'normal' : 'idle'
   const nodes: Node[] = state.devices.map(dev => ({
     id: dev.id, position: {x: dev.x, y: dev.y}, className: 'network-node ' + tone(dev),
+    measured: measurements[dev.id],
     selected: dev.id === selected, sourcePosition: undefined, draggable: false,
     data: { label: <div><strong>{dev.quarantined ? <LockKeyhole size={14}/> : <Network size={14} />}{dev.name}</strong>
       <small>{dev.quarantined ? 'Simulated quarantine' : dev.role}</small><span className="node-count">{dev.flows} flows · {dev.active_incidents} open</span></div> },
@@ -217,6 +219,7 @@ function NetworkMap({ state, open }: { state: State; open: (id: number) => void 
     <Panel title="University network" detail="Simulated topology. Benchmark records carry no campus device addresses."
       actions={<span className="badge neutral"><i />Simulation</span>}>
       <div className="network-canvas"><ReactFlow nodes={nodes} edges={edges} fitView fitViewOptions={{padding: .18}}
+        onNodesChange={changes => setMeasurements(previous => retainNodeMeasurements(previous, changes))}
         zoomOnScroll={false} nodesConnectable={false} onNodeClick={(_, node) => setSelected(node.id)}
         onNodeDoubleClick={(_, node) => setSelected(node.id)} colorMode="dark">
         <Background color="#30435e" gap={22} size={1} /><Controls showInteractive={false} />

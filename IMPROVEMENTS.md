@@ -137,9 +137,11 @@ Starlette's httpx test adapter and Matplotlib/Pyparsing; no test fails.
 
 ### Frontend checks
 
-`npm test`: **11 passed** using Node's built-in test runner, with no added test
+`npm test`: **13 passed** using Node's built-in test runner, with no added test
 dependency. Tests cover filtering, route/selection behavior, pagination, number
-formatting, evidence wording and API methods, errors and cancellation.
+formatting, evidence wording and API methods, errors and cancellation. Two additional
+regressions verify that measured topology dimensions survive live snapshots and
+selection changes, and that resizing avoids redundant feedback renders.
 `npm run build`: TypeScript and Vite production build pass. Approximate minified JS
 sizes: application 62 kB, topology 325 kB, charts 404 kB, replacing the original
 single 778 kB chunk. Vite reports the existing harmless React Flow `use client`
@@ -206,6 +208,16 @@ baseline, and improvements are committed separately.
 - SQLite is appropriate for this local scope. No retention scheduler, multi-user
   coordination, off-host backups or distributed replay worker was introduced.
 
+## Follow-up local launch verification
+
+The local manual-test launch serves frontend and backend together at
+`http://127.0.0.1:8000/`. All five pages were checked against backend data. A
+transient blank topology during live replay was reproduced and fixed by retaining
+React Flow node measurements across new snapshots. All five nodes stayed visible
+during the repeated replay and device-selection changes. The frontend suite now
+passes 13 tests, including two measurement regressions, and the production build
+passes. No backend/model/dependency changes were needed for this follow-up.
+
 ## Modified-file inventory
 
 The following inventory compares the final improvement checkout with local `main`.
@@ -233,8 +245,8 @@ The following inventory compares the final improvement checkout with local `main
 | M | `defense/study-guide.md` |
 | A | `frontend/dist/assets/charts-D5Ds0IKF.js` |
 | D | `frontend/dist/assets/index-B7imrDNV.js` |
-| A | `frontend/dist/assets/index-BYfNFcSP.js` |
 | D | `frontend/dist/assets/index-BcAmP-gI.css` |
+| A | `frontend/dist/assets/index-BwKCYua6.js` |
 | A | `frontend/dist/assets/index-DyFxreqz.css` |
 | A | `frontend/dist/assets/topology-BphrGK8K.js` |
 | M | `frontend/dist/index.html` |

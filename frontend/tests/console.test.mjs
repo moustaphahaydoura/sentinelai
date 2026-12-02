@@ -1,10 +1,30 @@
 import {afterEach, test} from 'node:test'
 import assert from 'node:assert/strict'
 import {api, format, incidentId, labels, percent} from '../src/data.ts'
-import {incidentQuery, pageRange, parseRoute, scoreExplanation, severityOrder} from '../src/logic.ts'
+import {incidentQuery, pageRange, parseRoute, retainNodeMeasurements, scoreExplanation, severityOrder} from '../src/logic.ts'
 
 const originalFetch = globalThis.fetch
 afterEach(() => {globalThis.fetch = originalFetch})
+
+test('network node dimensions survive fresh live snapshots and unrelated selection changes', () => {
+  const measured = retainNodeMeasurements({}, [
+    {id: 'gateway', type: 'dimensions', dimensions: {width: 178, height: 98}},
+    {id: 'library', type: 'dimensions', dimensions: {width: 178, height: 98}},
+  ])
+  const afterSelection = retainNodeMeasurements(measured, [{id: 'library', type: 'select', selected: true}])
+  assert.strictEqual(afterSelection, measured)
+  const freshSnapshot = ['gateway', 'library'].map(id => ({id, data: {flows: 12}, measured: afterSelection[id]}))
+  assert.ok(freshSnapshot.every(node => node.measured.width > 0 && node.measured.height > 0))
+})
+
+test('network resize updates only the affected dimensions and avoids feedback renders', () => {
+  const original = {gateway: {width: 178, height: 98}, library: {width: 178, height: 98}}
+  assert.strictEqual(retainNodeMeasurements(original, [{id: 'gateway', type: 'dimensions', dimensions: original.gateway}]), original)
+  const resized = retainNodeMeasurements(original, [{id: 'gateway', type: 'dimensions', dimensions: {width: 178, height: 120}}])
+  assert.equal(resized.gateway.height, 120)
+  assert.strictEqual(resized.library, original.library)
+  assert.equal(original.gateway.height, 98)
+})
 
 test('incident filters omit empty values and encode special characters safely', () => {
   const query = new URLSearchParams(incidentQuery({q: ' SA-00010 & more ', status: '', severity: 'Critical', run: 'abc'}))
