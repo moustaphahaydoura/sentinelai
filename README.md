@@ -47,6 +47,10 @@ python3.12 -m venv .venv
 
 For training, place the official CSVs in `data/raw/` with the downloader. If the mirror is unavailable, retrieve the train and test partitions from UNSW Canberra and verify the checksums. Follow the dataset's academic-use terms. Stop the console before regenerating model artifacts. [UNSW Canberra dataset and terms](https://research.unsw.edu.au/projects/unsw-nb15-dataset)
 
+## NetFlow v3 research
+
+The NetFlow v3 pilot trains on chronological NF-UNSW-NB15-v3 flows and evaluates CIC2018 and ToN-IoT as separate network domains. It compares UNSW-only training with training on UNSW plus BoT-IoT, including a held-out attack family and an unlabeled adaptation experiment. [Dataset strategy and reproduction](docs/netflow-v3.md) · [Pilot evidence](reports/netflow-v3/pilot.json)
+
 ## Project structure
 
 - The research notebooks cover data exploration, model training, benchmark evaluation, and held-out-family experiments. [Notebooks](notebooks/) · [Evaluation reports](reports/)
