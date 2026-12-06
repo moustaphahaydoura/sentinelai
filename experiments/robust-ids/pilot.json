@@ -1,0 +1,11 @@
+{
+  "seed": 42,
+  "development_folds": 8,
+  "recall_targets": [0.9, 0.95, 0.98],
+  "fpr_budgets": [0.01, 0.05, 0.1],
+  "sensitivity_budget": 0.05,
+  "svm_benign_cap": 2500,
+  "autoencoder_benign_cap": 6000,
+  "review_budgets": [0.05, 0.1, 0.2],
+  "bootstrap_repetitions": 120
+}

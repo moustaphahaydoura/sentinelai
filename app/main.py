@@ -257,6 +257,12 @@ def create_app(db=None):
     def evaluation():
         return api.state.results
 
+    @api.get("/api/research")
+    def research():
+        from app.research import load_research
+
+        return load_research()
+
     @api.post("/api/replay")
     async def replay(command: ReplayCommand):
         return await api.state.replay.command(command)

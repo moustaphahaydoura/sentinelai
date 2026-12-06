@@ -51,6 +51,10 @@ For training, place the official CSVs in `data/raw/` with the downloader. If the
 
 The NetFlow v3 pilot trains on chronological NF-UNSW-NB15-v3 flows and evaluates CIC2018 and ToN-IoT as separate network domains. It compares UNSW-only training with training on UNSW plus BoT-IoT, including a held-out attack family and an unlabeled adaptation experiment. [Dataset strategy and reproduction](docs/netflow-v3.md) · [Pilot evidence](reports/netflow-v3/pilot.json)
 
+## Uncertainty-aware IDS research
+
+Open the **Evaluation lab** to compare calibrated models, inspect the nine held-out-family experiments and replay selected triage cases with TreeSHAP. The research pipeline audits historical false positives and measures how review, detector fusion and network shift affect alerts. [Methods and reproduction](docs/robust-ids.md) · [Literature review](docs/ids-literature.md) · [Experimental results](reports/robust-ids/)
+
 ## Project structure
 
 - The research notebooks cover data exploration, model training, benchmark evaluation, and held-out-family experiments. [Notebooks](notebooks/) · [Evaluation reports](reports/)
