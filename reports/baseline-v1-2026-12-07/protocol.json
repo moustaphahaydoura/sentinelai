@@ -1,0 +1,59 @@
+{
+  "id": "sentinel-baseline-grouped-v1-20261207",
+  "schema": 1,
+  "data_sha256": {
+    "training": "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa",
+    "testing": "734fe6642edf758f7c94d7d9149426b49d202fe8e7bf0bef47392489c3c0a559"
+  },
+  "split_semantic_sha256": "7a43641f3dc672968b1f923b40b5fe9d9d2ec1e16a315cd820472cf59b274e33",
+  "group_key": "pandas hash of 40 cleaned input features, excluding both targets and dropped IDs/sequence numbers",
+  "training_deduplication": "Exact cleaned rows including targets; retain conflicting feature groups together",
+  "outer": {
+    "method": "StratifiedGroupKFold",
+    "folds": 5,
+    "stratify": "attack_cat",
+    "seed": 42
+  },
+  "inner_threshold_holdout": {
+    "method": "GroupShuffleSplit",
+    "group_fraction": 0.2,
+    "seed": "20261207 + outer_fold",
+    "stratified": false
+  },
+  "preprocessing": "Fit RF preprocessing on inner fitting rows; fit IF preprocessing and IF on normal inner fitting rows only",
+  "baseline_hyperparameters": {
+    "forest": {
+      "n_estimators": 200,
+      "max_depth": 20,
+      "random_state": 42
+    },
+    "isolation": {
+      "n_estimators": 120,
+      "max_samples": 512,
+      "random_state": 42
+    }
+  },
+  "threshold_policy": "Unchanged v1 pick_modes on inner tuning rows only; quantiles .95/.98/.995 and existing attack grid",
+  "primary_comparison": "Low-mode recall subject to observed pooled outer FPR <= .03; if infeasible report no feasible candidate",
+  "secondary": [
+    "Balanced F1",
+    "Maximum recall",
+    "per-family recall",
+    "incremental TP/FP",
+    "all confusion matrices",
+    "latency"
+  ],
+  "future_v2_selection": "Select candidate hyperparameters with grouped inner CV inside fitting rows; optional calibration uses fitting-only OOF scores; tune thresholds on reserved inner rows. Outer results cannot tune a fold's model.",
+  "final_fit": "Freeze configuration first; fit development fitting role and select thresholds on the fixed development tuning role (outer fold 0 pool/evaluation used by original v1). Do not refit on tuning labels without new OOF calibration/threshold protocol.",
+  "historical_benchmarks": {
+    "official": "All published test rows",
+    "strict": "Test rows without feature peers anywhere in official training",
+    "use": "Post-freeze historical comparison only; never fitting, calibration or threshold selection",
+    "limitation": "Both populations have already been examined; neither is a newly untouched confirmatory test"
+  },
+  "future_final_gate": "Freeze candidate parameters, artifacts and thresholds before historical-test evaluation. Log every access. Independent time/site data are required for a genuinely new confirmatory claim.",
+  "uncertainty": "Report fold SD and 200-replicate group bootstrap of fixed OOF predictions; no temporal independence or full retraining uncertainty claim",
+  "no_deployment": true,
+  "protocol_source_sha256": "d0360c66d1d3184c1986c5874457ff1ebfd5043a34eddcff2d11b5b7065a3975",
+  "fingerprint": "faf0e71d012f579436114108abe17a96387a4e6112cc0e899904329fb96bc8d3"
+}

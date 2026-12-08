@@ -1,0 +1,14 @@
+{
+  "python": "3.12.16",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+  "packages": {
+    "numpy": "1.26.4",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "scipy": "1.15.2",
+    "joblib": "1.4.2"
+  },
+  "git_branch": "improvement/soc-reliability",
+  "git_head": "d7a29fdbfc8eec3d7f667edd109f1adc42af01a8"
+}

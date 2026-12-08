@@ -1,0 +1,12 @@
+{
+  "metric_records_recomputed": 3015,
+  "outer_rows": 107740,
+  "outer_coverage_min": 1,
+  "outer_coverage_max": 1,
+  "group_disjoint_nested_splits": 15,
+  "selected_parameters_verified": true,
+  "calibration_fpr_budgets_verified": true,
+  "protected_files_unchanged": 276,
+  "historical_evaluations_this_run": 0,
+  "regression_tests": 83
+}

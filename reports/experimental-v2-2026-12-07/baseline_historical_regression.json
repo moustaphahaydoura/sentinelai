@@ -1,0 +1,338 @@
+[
+  {
+    "partition": "official",
+    "family": "rf_original",
+    "mode": "maximum",
+    "cell": "tn",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "rf_original",
+    "mode": "maximum",
+    "cell": "fp",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "rf_original",
+    "mode": "maximum",
+    "cell": "fn",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "rf_original",
+    "mode": "maximum",
+    "cell": "tp",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "rf_original",
+    "mode": "balanced",
+    "cell": "tn",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "rf_original",
+    "mode": "balanced",
+    "cell": "fp",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "rf_original",
+    "mode": "balanced",
+    "cell": "fn",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "rf_original",
+    "mode": "balanced",
+    "cell": "tp",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "rf_original",
+    "mode": "low",
+    "cell": "tn",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "rf_original",
+    "mode": "low",
+    "cell": "fp",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "rf_original",
+    "mode": "low",
+    "cell": "fn",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "rf_original",
+    "mode": "low",
+    "cell": "tp",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "v1_original",
+    "mode": "maximum",
+    "cell": "tn",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "v1_original",
+    "mode": "maximum",
+    "cell": "fp",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "v1_original",
+    "mode": "maximum",
+    "cell": "fn",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "v1_original",
+    "mode": "maximum",
+    "cell": "tp",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "v1_original",
+    "mode": "balanced",
+    "cell": "tn",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "v1_original",
+    "mode": "balanced",
+    "cell": "fp",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "v1_original",
+    "mode": "balanced",
+    "cell": "fn",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "v1_original",
+    "mode": "balanced",
+    "cell": "tp",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "v1_original",
+    "mode": "low",
+    "cell": "tn",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "v1_original",
+    "mode": "low",
+    "cell": "fp",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "v1_original",
+    "mode": "low",
+    "cell": "fn",
+    "matches": true
+  },
+  {
+    "partition": "official",
+    "family": "v1_original",
+    "mode": "low",
+    "cell": "tp",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "rf_original",
+    "mode": "maximum",
+    "cell": "tn",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "rf_original",
+    "mode": "maximum",
+    "cell": "fp",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "rf_original",
+    "mode": "maximum",
+    "cell": "fn",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "rf_original",
+    "mode": "maximum",
+    "cell": "tp",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "rf_original",
+    "mode": "balanced",
+    "cell": "tn",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "rf_original",
+    "mode": "balanced",
+    "cell": "fp",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "rf_original",
+    "mode": "balanced",
+    "cell": "fn",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "rf_original",
+    "mode": "balanced",
+    "cell": "tp",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "rf_original",
+    "mode": "low",
+    "cell": "tn",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "rf_original",
+    "mode": "low",
+    "cell": "fp",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "rf_original",
+    "mode": "low",
+    "cell": "fn",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "rf_original",
+    "mode": "low",
+    "cell": "tp",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "v1_original",
+    "mode": "maximum",
+    "cell": "tn",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "v1_original",
+    "mode": "maximum",
+    "cell": "fp",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "v1_original",
+    "mode": "maximum",
+    "cell": "fn",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "v1_original",
+    "mode": "maximum",
+    "cell": "tp",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "v1_original",
+    "mode": "balanced",
+    "cell": "tn",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "v1_original",
+    "mode": "balanced",
+    "cell": "fp",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "v1_original",
+    "mode": "balanced",
+    "cell": "fn",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "v1_original",
+    "mode": "balanced",
+    "cell": "tp",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "v1_original",
+    "mode": "low",
+    "cell": "tn",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "v1_original",
+    "mode": "low",
+    "cell": "fp",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "v1_original",
+    "mode": "low",
+    "cell": "fn",
+    "matches": true
+  },
+  {
+    "partition": "strict",
+    "family": "v1_original",
+    "mode": "low",
+    "cell": "tp",
+    "matches": true
+  }
+]

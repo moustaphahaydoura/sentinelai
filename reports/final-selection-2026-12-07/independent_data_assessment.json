@@ -1,0 +1,54 @@
+{
+  "review_date": "2026-12-07",
+  "independent_validation_performed": false,
+  "compatible_independent_local_files": 0,
+  "historical_test_evaluated_this_run": false,
+  "new_dataset_downloads": false,
+  "local_inventory": [
+    {"path": "data/raw/UNSW_NB15_training-set.csv", "bytes": 32293018, "role": "development source", "independent": false},
+    {"path": "data/raw/UNSW_NB15_testing-set.csv", "bytes": 15380800, "role": "previously exposed historical partition, not reevaluated", "independent_confirmation": false}
+  ],
+  "local_capture_files_found": 0,
+  "public_sources": [
+    {
+      "name": "Original UNSW-NB15 full CSVs and captures",
+      "url": "https://research.unsw.edu.au/projects/unsw-nb15-dataset",
+      "publisher_listing_accessible": true,
+      "download_tested_this_phase": false,
+      "source_evidence": "Publisher identifies the four full CSVs, Argus/Bro-derived features and train/test partitions drawn from this dataset.",
+      "assessment": "Additional records or re-extractions from the same capture do not establish independent time/site confirmation. Native feature compatibility would still require schema and overlap checks."
+    },
+    {
+      "name": "CIC-IDS2017",
+      "url": "https://www.unb.ca/cic/datasets/ids-2017.html",
+      "publisher_listing_accessible": true,
+      "download_tested_this_phase": false,
+      "source_evidence": "Publisher lists separate 2017 captures and labeled CICFlowMeter flow data.",
+      "assessment": "A possible independent capture source, but its extracted schema is not an audited native UNSW31/40 input table. A compatible extractor and label-alignment audit are not implemented. No unchanged-model evaluation is claimed."
+    },
+    {
+      "name": "ToN_IoT network data",
+      "url": "https://research.unsw.edu.au/projects/toniot-datasets",
+      "publisher_listing_accessible": true,
+      "download_tested_this_phase": false,
+      "source_evidence": "Publisher describes a different IoT/IIoT testbed, network PCAP/Zeek data and security-event ground truth.",
+      "assessment": "Potential independent provenance, but native feature/extraction compatibility is unverified. PCAP re-extraction, flow direction, context counters and label alignment need validation first."
+    },
+    {
+      "name": "University of Queensland NetFlow collections",
+      "url": "https://staff.itee.uq.edu.au/marius/NIDS_datasets/",
+      "publisher_listing_accessible": true,
+      "download_tested_this_phase": false,
+      "source_evidence": "Publisher lists NetFlow V1/V2/V3 and CICFlowMeter formats, including re-extracted UNSW and other source captures.",
+      "assessment": "Different extraction schemas need a verified adapter. UNSW-derived variants are not independent source captures. Other-source variants may support a future common-schema study, not immediate validation of the native frozen model."
+    }
+  ],
+  "required_before_independent_claim": [
+    "Independent capture provenance and time/site separation",
+    "Exact field names, units, direction, flow boundaries and context-counter semantics",
+    "Validated preprocessing/extractor parity and label alignment",
+    "No train/capture overlap and explicit class-prevalence/coverage reporting",
+    "One frozen candidate, verified hashes and no tuning on the independent evaluation labels"
+  ],
+  "prohibited_shortcut": "Do not zero-fill missing fields or rename incompatible flow statistics and call the result independent validation."
+}

@@ -1,0 +1,17 @@
+{
+  "frozen_utc": "2026-12-07T14:12:55.953113+00:00",
+  "protocol_fingerprint": "faf0e71d012f579436114108abe17a96387a4e6112cc0e899904329fb96bc8d3",
+  "files_sha256": {
+    "C:\\Users\\User\\Documents\\Codex\\2026-12-02\\you-are-a-senior-full-stack\\outputs\\sentinelai-main\\reports\\baseline-v1-2026-12-07\\protocol.json": "c464bf1329b4ce71dc660eec2b8dd46d9d8ef4e483394bc1849b376a55eadac8",
+    "C:\\Users\\User\\Documents\\Codex\\2026-12-02\\you-are-a-senior-full-stack\\outputs\\sentinelai-main\\reports\\final-selection-2026-12-07\\final_config.json": "80a887cc34f463d63234cf3b7cade5deb8db673b5c55897327ae5be3bb0d05a7",
+    "C:\\Users\\User\\Documents\\Codex\\2026-12-02\\you-are-a-senior-full-stack\\outputs\\sentinelai-main\\reports\\final-selection-2026-12-07\\frozen_thresholds.json": "8984c470ab8e1abdda22d55152617998cee074e729368bfda9b5ad4f147c3258",
+    "C:\\Users\\User\\Documents\\Codex\\2026-12-02\\you-are-a-senior-full-stack\\outputs\\sentinelai-main\\reports\\final-selection-2026-12-07\\selection_evidence.json": "36dcf34e16044ad0e091b410831fc48c44b167368ce4bf56dad830aafb874aa6",
+    "C:\\Users\\User\\Documents\\Codex\\2026-12-02\\you-are-a-senior-full-stack\\outputs\\sentinelai-main\\data\\processed\\final-selection-2026-12-07\\final\\experimental_detector.joblib": "377cc97c9bfc10ff2dff248702c692e0ed0cfddb842e43d6df062f76cbb85d6a",
+    "C:\\Users\\User\\Documents\\Codex\\2026-12-02\\you-are-a-senior-full-stack\\outputs\\sentinelai-main\\reports\\final-selection-2026-12-07\\registration.json": "303b5375e8272518f5c49e01eb87c1a2fed8df99341d97ec2f583f89ee8d736a",
+    "C:\\Users\\User\\Documents\\Codex\\2026-12-02\\you-are-a-senior-full-stack\\outputs\\sentinelai-main\\research\\final_selection.py": "da1c7cf7dae9be4ef6b32ff34ebc1573efd3dab36cf08fd9810fe58716fde577",
+    "C:\\Users\\User\\Documents\\Codex\\2026-12-02\\you-are-a-senior-full-stack\\outputs\\sentinelai-main\\research\\final_core.py": "ded8f2ce0560dd264440bbedf334e9f47dfb515fc810540d37dff748bfdd7090",
+    "C:\\Users\\User\\Documents\\Codex\\2026-12-02\\you-are-a-senior-full-stack\\outputs\\sentinelai-main\\research\\final_model.py": "cf5007a70906e51c09104035f36db7de8acc015f060805650360553f7da62112"
+  },
+  "scope": "Pre-registration and tamper/change detection. Selection evidence is an auditable declaration, not proof that no person inspected tests.",
+  "candidate_fingerprint": "34b144a71647fa4cb8aeaf83140bd247d015b443cf30f477bac0433d3134f3e9"
+}
