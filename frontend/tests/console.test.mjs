@@ -1,6 +1,6 @@
 import {afterEach, test} from 'node:test'
 import assert from 'node:assert/strict'
-import {api, format, incidentId, labels, percent} from '../src/data.ts'
+import {api, channelLabel, format, incidentId, labels, percent} from '../src/data.ts'
 import {incidentQuery, pageRange, parseRoute, retainNodeMeasurements, scoreExplanation, severityOrder} from '../src/logic.ts'
 
 const originalFetch = globalThis.fetch
@@ -55,6 +55,18 @@ test('AI explanations distinguish supervised, anomaly and review evidence', () =
   assert.match(scoreExplanation('review', .75, .5, limits), /Neither alert threshold/)
   assert.match(scoreExplanation('normal', .2, .5, limits), /does not guarantee safe/)
   assert.deepEqual(severityOrder, ['Critical', 'High', 'Medium', 'Low'])
+})
+
+test('experimental channels and uncomputed anomaly evidence stay distinct', () => {
+  const limits = {attack:.74225, review:.7141649689767445, anomaly:.9953020134228188}
+  assert.equal(channelLabel('known', true), 'Immediate attack alert')
+  assert.equal(channelLabel('anomaly', true), 'Anomaly investigation')
+  assert.equal(channelLabel('review', true), 'RF score review')
+  assert.equal(channelLabel('known'), labels.known)
+  assert.match(scoreExplanation('known', .8, null, limits, true), /frozen cutoff \(0.74225\)/)
+  assert.match(scoreExplanation('anomaly', .2, .999, limits, true), /separate from immediate attack alerts/)
+  assert.match(scoreExplanation('review', .72, null, limits, true), /not an immediate attack alert/)
+  assert.match(scoreExplanation('normal', .2, null, limits, true), /queues may be disabled/)
 })
 
 test('display formatting keeps incident identity and detector labels distinct', () => {

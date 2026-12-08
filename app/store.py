@@ -88,6 +88,7 @@ class Store:
             params.append(number if number <= 2**63 - 1 else -1)
         elif query:
             clauses.append("instr(lower(CAST(id AS TEXT)||' '||device||' '||decision||' '||status||' '||"
+                           f"({DEVICE_LABEL_SQL})||' '||({DECISION_LABEL_SQL})||' '||"
                            "coalesce(json_extract(evidence,'$.scenario'),'')),?)>0")
             params.append(query)
         return " AND ".join(clauses) or "1", params
@@ -196,11 +197,28 @@ class Store:
 
 
 SEVERITY_SQL = """CASE WHEN decision='known' THEN
-    CASE WHEN json_extract(evidence,'$.anomaly_score') >= json_extract(evidence,'$.thresholds.anomaly')
+    CASE WHEN coalesce(json_extract(evidence,'$.experimental'),0)=0
+    AND json_extract(evidence,'$.anomaly_score') >= json_extract(evidence,'$.thresholds.anomaly')
     THEN 'Critical' ELSE 'High' END WHEN decision='anomaly' THEN 'Medium' ELSE 'Low' END"""
+
+# Include the labels analysts see as well as the stored endpoint/decision IDs.
+# The same predicate drives history rows, statistics and CSV exports.
+DEVICE_LABEL_SQL = """CASE device WHEN 'library' THEN 'Library Lab'
+    WHEN 'research' THEN 'Research Lab' WHEN 'admin' THEN 'Admin Office'
+    WHEN 'dns' THEN 'DNS Services' ELSE device END"""
+DECISION_LABEL_SQL = """CASE decision WHEN 'known' THEN 'Suspected attack'
+    WHEN 'review' THEN 'Needs review' WHEN 'anomaly' THEN 'Anomaly' ELSE decision END ||
+    CASE WHEN json_extract(evidence,'$.experimental')=1 THEN
+    CASE decision WHEN 'known' THEN ' Immediate attack alert' WHEN 'review' THEN ' RF score review'
+    WHEN 'anomaly' THEN ' Anomaly investigation' ELSE '' END ELSE '' END"""
 
 
 def summary(record):
+    if record.get("experimental"):
+        phrases = {"known": "Experimental RF immediate attack alert: the frozen supervised cutoff was crossed",
+                   "anomaly": "Experimental anomaly investigation queue: the service IF normal-reference rank crossed its cutoff; this is not an immediate attack alert",
+                   "review": "Experimental RF score review queue: the review cutoff was crossed without an immediate attack alert"}
+        return phrases[record["decision"]] + "."
     phrases = {"known": "Supervised score crossed the attack threshold",
                "anomaly": "Isolation Forest crossed the anomaly threshold",
                "review": "Supervised score entered the investigation band"}
@@ -209,7 +227,8 @@ def summary(record):
 
 def export_csv(records):
     fields = ["id", "at", "source", "scenario", "device", "decision", "status", "risk", "severity", "severity_reason", "attack_score",
-              "anomaly_score", "rule_flag", "latency_ms", "mode", "model_profile", "truth", "family"]
+              "anomaly_score", "anomaly_score_kind", "rule_flag", "latency_ms", "mode", "model_profile", "engine", "version",
+              "experimental", "queue", "immediate_alert", "review_enabled", "service_investigation_enabled", "truth", "family"]
     output = StringIO()
     writer = csv.DictWriter(output, fields, extrasaction="ignore")
     writer.writeheader()
@@ -243,7 +262,14 @@ def export_pdf(record):
     add("Detection evidence", "Heading2")
     add(summary(record))
     add(f"Supervised attack score {record['attack_score']:.3f} (threshold {record['thresholds']['attack']:.3f}).")
-    add(f"Isolation Forest score {record['anomaly_score']:.3f} (threshold {record['thresholds']['anomaly']:.3f}).")
+    if record.get("anomaly_score") is None:
+        add("Optional anomaly investigation was disabled. No anomaly rank was computed.")
+    else:
+        name = "Service IF normal-reference rank" if record.get("experimental") else "Isolation Forest score"
+        add(f"{name} {record['anomaly_score']:.3f} (threshold {record['thresholds']['anomaly']:.3f}).")
+    if record.get("experimental"):
+        add(f"EXPERIMENTAL · {record['queue']} · RF review {'enabled' if record['review_enabled'] else 'disabled'} · service investigation {'enabled' if record['service_investigation_enabled'] else 'disabled'}.")
+        add("Controlled offline benchmark use only. No independent validation or live-network protection is claimed.")
     add("Device identities are simulated. Timestamps mark replay, and quarantine is a local simulation.")
     add("Scores are not calibrated attack probabilities. Severity is a triage policy, not a model prediction.")
     if record.get("explanation"):

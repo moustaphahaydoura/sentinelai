@@ -20,7 +20,8 @@ from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocketDisconnect
 
 from app.store import STEPS, Store, export_csv, export_pdf, now, summary
-from src.sentinel import Engine, RELEASE, RESULTS, ROOT
+from app.detection import DetectionEngines, research_evidence
+from src.sentinel import RELEASE, RESULTS, ROOT
 
 
 DEVICES = (
@@ -45,6 +46,9 @@ class ReplayCommand(CommandModel):
     scenario: str | None = Field(default=None, max_length=40)
     speed: float | None = Field(default=None, ge=.25, le=8, strict=True)
     mode: Mode | None = None
+    engine: Literal["v1", "experimental"] | None = None
+    review: StrictBool | None = None
+    service_investigation: StrictBool | None = None
 
 
 class StatusChange(CommandModel):
@@ -122,7 +126,9 @@ class IncidentFilters(CommandModel):
 
 class Replay:
     def __init__(self, store, engine, scenarios):
-        self.store, self.engine, self.scenarios = store, engine, scenarios
+        self.store, self.engines, self.scenarios = store, engine, scenarios
+        self.engine = engine.v1
+        self.engine_id, self.review, self.service_investigation = "v1", False, False
         self.mode, self.speed, self.scenario = "balanced", 1.0, "normal"
         self.task = None
         self.lock = asyncio.Lock()
@@ -138,6 +144,7 @@ class Replay:
         self.counts = Counter()
         self.device_counts = {device["id"]: Counter() for device in DEVICES}
         self.compare = {name: Counter() for name in ("rule", "hybrid")}
+        self.engine_compare = {name: Counter() for name, info in self.engines.catalog().items() if info["available"]}
         self.latency = 0.0
         self.last_truth = None
         self.revealed = False
@@ -155,10 +162,32 @@ class Replay:
                 raise HTTPException(422, "Unknown replay scenario")
             if command.scenario is not None and command.action != "start":
                 raise HTTPException(422, "Change scenarios by starting a replay")
+            next_engine = command.engine or self.engine_id
+            if not self.engines.catalog()[next_engine]["available"]:
+                raise HTTPException(409, self.engines.experimental_error)
+            engine_changed = next_engine != self.engine_id
+            changed = engine_changed or any(value is not None and value != current for value, current in
+                ((command.mode, self.mode), (command.review, self.review), (command.service_investigation, self.service_investigation)))
+            if changed and command.action not in {"start", "configure", "reset"}:
+                raise HTTPException(422, "Change detection settings by configuring or starting a replay")
+            if changed and command.action == "configure" and self.status in {"running", "paused"}:
+                raise HTTPException(409, "Stop the replay before changing the engine, mode or investigation queues")
+            if command.action == "start" or (changed and command.action == "configure"):
+                await self.halt()
+            if engine_changed:
+                self.engine_id = next_engine
+                self.review = self.service_investigation = False
+                self.mode = "low" if next_engine == "experimental" else "balanced"
             if command.mode is not None:
                 self.mode = command.mode
+            if command.review is not None:
+                self.review = command.review
+            if command.service_investigation is not None:
+                self.service_investigation = command.service_investigation
             if command.speed is not None:
                 self.speed = command.speed
+            if changed and command.action == "configure":
+                self.new_run()
             match command.action:
                 case "start":
                     await self.halt()
@@ -182,6 +211,7 @@ class Replay:
                     await self.halt()
                     self.scenario = "normal"
                     self.mode, self.speed = "balanced", 1.0
+                    self.engine_id, self.review, self.service_investigation = "v1", False, False
                     self.new_run()
             return self.state()
 
@@ -192,7 +222,8 @@ class Replay:
             while self.index < len(rows):
                 await self.ready.wait()
                 row = rows[self.index]
-                result = await asyncio.to_thread(self.engine.predict, row, self.mode, scenario["profile"])
+                result = await asyncio.to_thread(self.engines.score, row, self.mode, scenario["profile"],
+                                                self.engine_id, self.review, self.service_investigation)
                 if self.status == "paused":
                     continue
                 self.accept(row, scenario, result)
@@ -212,7 +243,7 @@ class Replay:
         event = {
             **result, "run": self.run, "at": now(), "device": device,
             "source": "UNSW-NB15 benchmark replay", "scenario": scenario["name"],
-            "model_profile": scenario["profile"], "version": self.engine.manifest["version"],
+            "model_profile": result["model_profile"], "version": result["version"],
             "truth": truth, "family": row["attack_cat"], "challenge": bool(scenario.get("challenge")),
             "risk": {"known": "High", "anomaly": "Elevated", "review": "Review", "normal": "Low"}[kind],
             "features": {key: row[key] for key in ("proto", "service", "state", "dur", "spkts", "dpkts", "sbytes", "dbytes", "sttl", "dttl")},
@@ -224,7 +255,13 @@ class Replay:
         self.device_counts[device][kind] += 1
         self.device_counts["gateway"][kind] += 1
         self.latency += result["latency_ms"]
-        for name, alert in (("rule", result["rule_flag"]), ("hybrid", kind in {"known", "anomaly"})):
+        for engine, evidence in result["engine_decisions"].items():
+            bucket = ("tp" if truth else "fp") if evidence["immediate_alert"] else ("fn" if truth else "tn")
+            self.engine_compare[engine][bucket] += 1
+            self.engine_compare[engine]["flows"] += 1
+            self.engine_compare[engine]["review"] += int(evidence["decision"] == "review")
+            self.engine_compare[engine]["anomaly"] += int(evidence["decision"] == "anomaly")
+        for name, alert in (("rule", result["rule_flag"]), ("hybrid", result["immediate_alert"])):
             bucket = ("tp" if truth else "fp") if alert else ("fn" if truth else "tn")
             self.compare[name][bucket] += 1
         self.last_truth = {"label": truth, "family": row["attack_cat"], "decision": kind, "incident": incident}
@@ -232,6 +269,8 @@ class Replay:
                             "normal": self.counts["normal"],
                             "alert": self.counts["known"] + self.counts["anomaly"] + self.counts["review"],
                             "anomaly": self.counts["anomaly"], "decision": kind, "incident": incident})
+        self.events[-1].update(immediate=sum(self.engine_compare[self.engine_id][k] for k in ("tp", "fp")),
+                               review=self.counts["review"])
 
     def state(self):
         selected = self.scenarios[self.scenario]
@@ -250,19 +289,26 @@ class Replay:
             if any(dev["severity"] == level for dev in devices[1:])), None)
         return {
             "run": self.run, "status": self.status, "error": self.error,
+            "engine": self.engine_id, "engines": self.engines.catalog(),
+            "model_version": self.engines.catalog()[self.engine_id]["version"],
+            "experimental": self.engine_id == "experimental", "review_enabled": self.review,
+            "service_investigation_enabled": self.service_investigation,
             "scenario": self.scenario, "profile": selected["profile"],
             "note": selected.get("note"), "mode": self.mode, "speed": self.speed,
             "total": len(selected["rows"]), "flows": flows, "anomalies": self.counts["anomaly"],
+            "immediate_alerts": sum(self.engine_compare[self.engine_id][k] for k in ("tp", "fp")),
+            "review_cases": self.counts["review"],
             "suspicious": flows - self.counts["normal"], "active_incidents": active,
             "active_devices": sum(device["flows"] > 0 for device in devices),
             "latency_ms": self.latency / flows if flows else None, "devices": devices,
             "statistics": statistics,
             "chart": self.events[-60:],
-            "recent": [{field: record[field] for field in ("id", "at", "device", "decision", "risk", "severity", "status", "attack_score")}
+            "recent": [{field: record.get(field) for field in ("id", "at", "device", "decision", "risk", "severity", "status", "attack_score", "experimental")}
                        for record in self.store.list(run=self.run, limit=8)],
             "comparison": None if selected.get("challenge") and not self.revealed else self.compare,
+            "engine_comparison": None if selected.get("challenge") and not self.revealed else self.engine_compare,
             "challenge": bool(selected.get("challenge")), "truth": self.last_truth if self.revealed else None,
-            "thresholds": self.engine.bundles[selected["profile"]]["modes"][self.mode],
+            "thresholds": self.engines.limits(self.engine_id, self.mode, selected["profile"]),
         }
 
 
@@ -281,12 +327,16 @@ def allowed_origin(origin, host):
 def create_app(db=None):
     @asynccontextmanager
     async def lifespan(api):
-        engine = await asyncio.to_thread(Engine)
+        engine = await asyncio.to_thread(DetectionEngines)
         scenarios = json.loads((RELEASE / "replay.json").read_text(encoding="utf-8"))
+        example_path = Path(__file__).with_name("experimental_replay.json")
+        if example_path.is_file():
+            scenarios["experimental-queues"] = json.loads(example_path.read_text(encoding="utf-8"))
         api.state.results = json.loads((RESULTS / "evaluation.json").read_text(encoding="utf-8"))
         api.state.store = Store(db or Path(os.getenv("SENTINEL_DB", ROOT / "runtime" / "history.sqlite3")))
         api.state.replay = Replay(api.state.store, engine, scenarios)
         api.state.explanation_lock = asyncio.Lock()
+        api.state.experimental_evidence = None
         try:
             yield
         finally:
@@ -330,9 +380,11 @@ def create_app(db=None):
             record = incident_or_404(incident_id)
             if record["explanation"] is None:
                 raw = api.state.store.model_features(incident_id)
-                if raw is not None and record["version"] == api.state.replay.engine.manifest["version"]:
-                    explanation = await asyncio.to_thread(api.state.replay.engine.explain, raw, record["model_profile"])
-                    api.state.store.cache_explanation(incident_id, explanation)
+                if raw is not None:
+                    explanation = await asyncio.to_thread(api.state.replay.engines.explain, raw,
+                        record.get("engine", "v1"), record["model_profile"], record["version"])
+                    if explanation is not None:
+                        api.state.store.cache_explanation(incident_id, explanation)
             return incident_or_404(incident_id)
 
     @api.get("/api/state")
@@ -341,12 +393,24 @@ def create_app(db=None):
 
     @api.get("/api/scenarios")
     def scenarios():
-        return {key: {name: value for name, value in info.items() if name != "rows"}
+        return {key: {name: value for name, value in info.items() if name not in {"rows", "provenance"}}
                 for key, info in api.state.replay.scenarios.items()}
 
     @api.get("/api/evaluation")
     def evaluation():
         return api.state.results
+
+    @api.get("/api/evaluation/experimental")
+    def experimental_evaluation():
+        if api.state.replay.engines.experimental is None:
+            raise HTTPException(503, api.state.replay.engines.experimental_error)
+        if api.state.experimental_evidence is None:
+            try:
+                api.state.experimental_evidence = research_evidence()
+            except (OSError, ValueError, KeyError):
+                log.exception("Experimental research evidence unavailable")
+                raise HTTPException(503, "Saved experimental evidence is unavailable or failed its integrity check")
+        return api.state.experimental_evidence
 
     @api.post("/api/replay")
     async def replay(command: ReplayCommand):
@@ -447,7 +511,7 @@ def create_app(db=None):
             results = api.state.results
             original = results["original"]["test"]
             text = (f"On the official test set, the team's TTL rule flagged {original['rule']['fpr']:.1%} of normal flows. "
-                    f"The saved Random Forest flagged {original['forest']['fpr']:.1%}. The rule uses source TTL alone. "
+                    f"The original V1 Random Forest flagged {original['forest']['fpr']:.1%}. The rule uses source TTL alone. "
                     "The forest combines multiple features. This comparison is specific to UNSW-NB15.")
             evidence = "Official test baseline evaluation"
         elif "difference" in question or "how" in question and "anomaly" in question:
@@ -470,8 +534,13 @@ def create_app(db=None):
             text = " ".join(STEPS)
             evidence = "Local defensive investigation checklist"
         elif record and any(word in question for word in ("flag", "feature", "prediction", "explain", "why", "score")):
-            text = (f"{summary(record)} The supervised score was {record['attack_score']:.3f} and the "
-                    f"anomaly score was {record['anomaly_score']:.3f}.")
+            text = f"{summary(record)} The supervised score was {record['attack_score']:.3f}. "
+            if record.get("anomaly_score") is not None:
+                score_name = "normal-reference anomaly rank" if record.get("experimental") else "anomaly score"
+                text += f"The {score_name} was {record['anomaly_score']:.3f}. "
+            elif record.get("experimental"):
+                text += "The optional anomaly queue was disabled; no anomaly score was computed. "
+            text += f"Model: {record['version']}. "
             explanation = record.get("explanation")
             if explanation:
                 if record["decision"] == "anomaly" and explanation["normal_comparison"]:

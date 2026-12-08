@@ -1,5 +1,7 @@
 export type Decision = 'normal' | 'known' | 'anomaly' | 'review'
 export type Mode = 'maximum' | 'balanced' | 'low'
+export type EngineId = 'v1' | 'experimental'
+export type EngineInfo = {name: string; version: string; available: boolean; experimental: boolean; error?: string | null; fingerprint?: string}
 export type Status = 'Open' | 'Acknowledged' | 'Investigating' | 'Resolved'
 export type Page = 'command' | 'map' | 'investigate' | 'lab' | 'history'
 export type Severity = 'Critical' | 'High' | 'Medium' | 'Low'
@@ -12,6 +14,15 @@ export type Metrics = {
   tp: number; tn: number; fp: number; fn: number; n: number;
   batch_predict_ms_per_flow?: number;
   low_prevalence: Record<string, { precision: number | null; false_alerts_per_10000: number }>;
+}
+export type ResearchMetric = Pick<Metrics, 'accuracy' | 'precision' | 'recall' | 'f1' | 'fpr' | 'tn' | 'fp' | 'fn' | 'tp' | 'n'>
+export type ExperimentalEvidence = {
+  scope: string; n: number; canonical_seed: number; version: string; fingerprint: string;
+  metrics: Record<EngineId | 'retuned_rf', Record<Mode, ResearchMetric>>;
+  budget_points: Record<EngineId | 'retuned_rf', (ResearchMetric & {operation: string})[]>;
+  features: string[]; excluded_features: string[]; thresholds: Record<Mode, Threshold & {service_investigation: number}>;
+  disclosures: string[]; independent_validation: boolean; experimental_historical_evaluation: boolean;
+  confidence_intervals: {candidate: Record<string, number[]>; delta: Record<string, number[]>};
 }
 export type Threshold = { attack: number; anomaly: number; review: number }
 export type Scope = { rule: Metrics; modes: Record<Mode, Record<'supervised' | 'anomaly' | 'hybrid', Metrics>> }
@@ -30,23 +41,29 @@ export type Device = {
   high: number; quarantined: boolean; active_incidents: number; severity: Severity | null;
 }
 export type EventPoint = {
-  time: string; index: number; device: string; normal: number; alert: number; anomaly: number;
+  time: string; index: number; device: string; normal: number; alert: number; anomaly: number; immediate: number; review: number;
   decision: Decision; incident: number | null;
 }
-export type Recent = { id: number; at: string; decision: Decision; device: string; risk: string; severity: Severity; status: Status; attack_score: number }
+export type Recent = { id: number; at: string; decision: Decision; device: string; risk: string; severity: Severity; status: Status; attack_score: number; experimental?: boolean }
 export type Incident = Recent & {
   run: string; scenario: string; source: string; model_profile: string; version: string; mode: Mode;
-  thresholds: Threshold; anomaly_score: number; rule_flag: boolean; latency_ms: number; family?: string;
+  thresholds: Threshold; anomaly_score: number | null; rule_flag: boolean; latency_ms: number; family?: string;
+  engine?: EngineId; experimental?: boolean; queue?: string; immediate_alert?: boolean;
+  review_enabled?: boolean; service_investigation_enabled?: boolean;
+  anomaly_context?: {service: string; reference: string; normal_reference_rows: number} | null;
   features: Record<string, number | string>; summary: string; steps: string[]; quarantined: boolean;
   severity_reason: string;
   timeline: {at: string; action: string}[];
   explanation?: {
-    base: number; total: number; method: string;
+    base: number; total: number; method: string; engine?: EngineId; version?: string; normal_reference_note?: string;
     shap: {feature: string; label: string; value: number | string; effect: number}[];
     normal_comparison: {feature: string; label: string; value: number; p05: number; median: number; p95: number}[];
   };
 }
 export type State = {
+  engine: EngineId; engines: Record<EngineId, EngineInfo>; model_version: string; experimental: boolean;
+  review_enabled: boolean; service_investigation_enabled: boolean; immediate_alerts: number; review_cases: number;
+  engine_comparison: Record<EngineId, Partial<Pick<Metrics, 'tp' | 'tn' | 'fp' | 'fn'>> & {flows?: number; review?: number; anomaly?: number}> | null;
   run: string; status: 'idle' | 'running' | 'paused' | 'finished' | 'stopped' | 'error'; scenario: string;
   profile: string; note?: string; mode: Mode; speed: number; total: number; flows: number; anomalies: number;
   suspicious: number; active_incidents: number; active_devices: number; latency_ms: number | null; devices: Device[];
@@ -56,9 +73,12 @@ export type State = {
   comparison: Record<'rule' | 'hybrid', Partial<Pick<Metrics, 'tp' | 'tn' | 'fp' | 'fn'>>> | null;
 }
 export type Scenario = { name: string; profile: string; challenge?: boolean; note?: string; family?: string }
-export type ReplayCommand = {action: 'start' | 'pause' | 'resume' | 'stop' | 'reset' | 'configure'; mode?: Mode; speed?: number; scenario?: string}
+export type ReplayCommand = {action: 'start' | 'pause' | 'resume' | 'stop' | 'reset' | 'configure'; mode?: Mode; speed?: number; scenario?: string; engine?: EngineId; review?: boolean; service_investigation?: boolean}
 export const labels: Record<Decision, string> = {
   normal: 'Normal', known: 'Suspected attack', anomaly: 'Anomaly', review: 'Needs review',
+}
+export function channelLabel(decision: Decision, experimental = false) {
+  return experimental ? ({normal: 'Normal', known: 'Immediate attack alert', anomaly: 'Anomaly investigation', review: 'RF score review'} as const)[decision] : labels[decision]
 }
 export const modes: Record<Mode, string> = {maximum: 'Maximum detection', balanced: 'Balanced', low: 'Low false alarms'}
 export const deviceNames: Record<string, string> = {

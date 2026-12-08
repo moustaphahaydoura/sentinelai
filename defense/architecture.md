@@ -1,5 +1,29 @@
 # SentinelAI architecture and data flow
 
+## Optional experimental integration
+
+V1 remains the default. The runtime engine adapter also loads the hash-frozen
+31-feature RF candidate without fitting or threshold changes. Its RF produces
+immediate attack alerts. Optional RF-score review and service-specific IF cases
+enter separate investigation queues; priority is alert, RF review, then anomaly
+investigation. Queues are off initially, never erase immediate misses, and never
+trigger automatic containment. IF requires the original 40-feature union.
+
+Each incident retains its engine/version and detection settings, so its SHAP
+explanation uses the recorded RF after model switching. V1 normal percentile bands
+are not reused for the experimental artifact. Both available engines score each
+replayed flow; only the selected engine writes incidents. Settings changes start
+a fresh run while preserving history; Reset restores V1.
+
+The new Laboratory comparison reads preserved grouped-development fold results.
+The existing historical panels describe V1. Development procedures were refitted
+within folds and are not direct evaluations of the final fitted weights. The
+experimental architecture has no compatible independent validation or new
+historical-test evaluation. Neither engine provides live network protection.
+
+The original diagrams and historical results below describe the preserved V1
+pipeline. See the integration report for tests and exact runtime boundaries.
+
 ## Application architecture
 
 ```mermaid

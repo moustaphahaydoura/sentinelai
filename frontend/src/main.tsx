@@ -12,10 +12,10 @@ import {
 import '@xyflow/react/dist/style.css'
 import './styles.css'
 import {
-  api, clock, deviceNames, format, incidentId, labels, modes, percent,
+  api, clock, deviceNames, format, incidentId, labels, channelLabel, modes, percent,
   type Device, type Decision, type Evaluation, type Incident, type Metrics,
   type Mode, type Page, type Recent, type ReplayCommand, type Scenario, type State, type Status,
-  type Severity, type IncidentPage, type ModelCard,
+  type Severity, type IncidentPage, type ModelCard, type EngineId, type ExperimentalEvidence,
 } from './data'
 import { incidentQuery, pageRange, parseRoute, retainNodeMeasurements, scoreExplanation, severityOrder, severityTone, type NodeMeasurements } from './logic'
 
@@ -54,8 +54,40 @@ function SeverityBadge({ value }: {value: Severity}) {
   return <span className={'badge ' + severityTone[value]}>{value}</span>
 }
 
-function Badge({ decision }: { decision: Decision }) {
-  return <span className={'badge ' + decision}><i />{labels[decision]}</span>
+function Badge({ decision, experimental = false }: { decision: Decision; experimental?: boolean }) {
+  return <span className={'badge ' + decision}><i />{channelLabel(decision, experimental)}</span>
+}
+
+function EngineControls({state, operate, busy}: {state: State; operate: (command: ReplayCommand) => void; busy: boolean}) {
+  const locked = busy || ['running', 'paused'].includes(state.status)
+  return <section className={'engine-settings ' + (state.experimental ? 'experimental-settings' : '')} aria-label="Detection engine settings">
+    <label>Detection engine<select aria-label="Detection engine" value={state.engine} disabled={locked}
+      onChange={e => operate({action:'configure', engine:e.target.value as EngineId})}>
+      <option value="v1">Original V1 · default</option><option value="experimental" disabled={!state.engines.experimental.available}>Optimized RF31 · experimental</option>
+    </select></label>
+    <div className="engine-status"><span className={'badge ' + (state.experimental ? 'anomaly' : 'normal')}>{state.experimental ? 'EXPERIMENTAL · OFFLINE ONLY' : 'V1 · DEFAULT ENGINE'}</span>
+      <strong>{state.model_version}</strong><small>RF attack cutoff {state.thresholds.attack} · {state.experimental ? '31 alert features' : state.profile === 'heldout' ? 'Family-excluded V1 profile' : 'V1 full profile'}</small>
+    </div>
+    {state.experimental && <button className="secondary" disabled={locked} onClick={() => operate({action:'configure', engine:'v1'})}><RotateCcw size={15}/> Return to V1</button>}
+    {state.experimental && <div className="queue-settings">
+      <label className="check-label"><input type="checkbox" checked={state.review_enabled} disabled={locked} onChange={e => operate({action:'configure', review:e.target.checked})}/> RF score review</label>
+      <label className="check-label"><input type="checkbox" checked={state.service_investigation_enabled} disabled={locked} onChange={e => operate({action:'configure', service_investigation:e.target.checked})}/> Service IF investigation</label>
+      <small>Optional queues · separate from immediate attack alerts · no automatic response</small>
+    </div>}
+    <p className="note">{locked ? 'Stop the replay to change detection settings. Speed remains adjustable.' : 'Changing detection settings starts a fresh run; stored incidents remain available. Reset restores V1.'}
+      {!state.engines.experimental.available && ` ${state.engines.experimental.error}`}</p>
+  </section>
+}
+
+function EngineComparison({state}: {state: State}) {
+  return <Panel title="V1 vs optimized · identical replay flows" detail="Observed replay decisions, not an accuracy estimate. Only immediate alerts enter these confusion counts.">
+    {!state.flows ? <Empty>Start a replay in Command Center. Both available engines score each recorded flow in the same order and operating mode.</Empty> : !state.engine_comparison ? <Empty>Challenge evidence stays hidden until ground truth is revealed.</Empty> :
+      <div className="table-wrap"><table><thead><tr><th>Engine</th><th>Flows</th><th>Detected attacks</th><th>False alarms</th><th>Missed attacks</th><th>Correct normal</th><th>Review cases</th><th>Anomaly cases</th></tr></thead>
+        <tbody>{(['v1','experimental'] as const).filter(key => state.engine_comparison?.[key]).map(key => <tr key={key}><td>{key === 'v1' ? 'Original V1' : 'Optimized RF31 · experimental'}</td>
+          {(['flows','tp','fp','fn','tn','review','anomaly'] as const).map(metric => <td key={metric}>{state.engine_comparison?.[key][metric] ?? 0}</td>)}</tr>)}</tbody></table></div>}
+    <p className="note">V1 includes its anomaly route in alerts. Optimized RF alerts use RF alone; enabled review/anomaly queues never erase immediate misses. Replay examples may overlap training or historical data.</p>
+    {state.profile === 'heldout' && <p className="note amber-text">V1 uses its Fuzzers-excluded profile here. The experimental model was trained with all families; this is not an experimental unseen-family test.</p>}
+  </Panel>
 }
 
 function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
@@ -95,7 +127,7 @@ function ReplayControls({ state, scenarios, operate, busy }: {
     <div className="progress" role="progressbar" aria-label="Replay progress" aria-valuenow={state.flows} aria-valuemin={0} aria-valuemax={state.total}>
       <span style={{width: percent(state.total ? state.flows / state.total : 0)}} />
     </div>
-    <div className="replay-foot"><span>{state.flows} / {state.total} flows</span><span>{state.profile === 'heldout' ? 'Family excluded model' : 'Full training profile'}</span></div>
+    <div className="replay-foot"><span>{state.flows} / {state.total} flows</span><span>{state.experimental ? 'Frozen experimental RF31' : state.profile === 'heldout' ? 'Family excluded model' : 'Full training profile'}</span></div>
     {state.note && <p className="note">{state.note}</p>}
   </Panel>
 }
@@ -105,7 +137,7 @@ function IncidentList({ items, open, compact = false }: {items: Recent[]; open: 
   return <div className="incident-list">
     {items.map(record => <button className="incident-row" key={record.id} onClick={() => open(record.id)}>
       <span className={'alert-icon ' + record.decision}><ShieldAlert size={16} /></span>
-      <span className="incident-cell"><strong>{incidentId(record.id)}</strong><small>{deviceNames[record.device] ?? record.device}</small></span>
+      <span className="incident-cell"><strong>{incidentId(record.id)}</strong><small>{deviceNames[record.device] ?? record.device}{record.experimental && ` · ${channelLabel(record.decision, true)}`}</small></span>
       <SeverityBadge value={record.severity} />
       {!compact && <span className="incident-status">{record.status}</span>}
       <time>{clock(record.at)}</time><ArrowRight size={15} className="row-arrow" />
@@ -119,9 +151,9 @@ function CommandCenter({ state, scenarios, operate, busy, open, navigate }: {
 }) {
   const cards = [
     {title: 'Flows analyzed', value: state.flows, icon: Activity, tone: 'teal'},
-    {title: 'Suspicious flows', value: state.suspicious, icon: ShieldAlert, tone: 'red'},
-    {title: 'Active incidents', value: state.active_incidents, icon: Bell, tone: 'red'},
-    {title: 'Anomaly decisions', value: state.anomalies, icon: AudioWaveform, tone: 'amber'},
+    {title: state.experimental ? 'Immediate attack alerts' : 'Suspicious flows', value: state.experimental ? state.immediate_alerts : state.suspicious, icon: ShieldAlert, tone: 'red'},
+    {title: state.experimental ? 'RF review cases' : 'Active incidents', value: state.experimental ? state.review_cases : state.active_incidents, icon: Bell, tone: state.experimental ? 'blue' : 'red'},
+    {title: state.experimental ? 'Anomaly queue cases' : 'Anomaly decisions', value: state.anomalies, icon: AudioWaveform, tone: 'amber'},
     {title: 'Active devices', value: state.active_devices, icon: Network, tone: 'blue'},
     {title: 'Mean inference', value: state.latency_ms === null ? '—' : state.latency_ms.toFixed(1), unit: 'ms', icon: Gauge, tone: 'teal'},
   ]
@@ -135,7 +167,7 @@ function CommandCenter({ state, scenarios, operate, busy, open, navigate }: {
       <span>{state.devices.filter(device => device.quarantined).length} simulated quarantines</span></div>
     <div className="overview-grid">
       <Panel title="Traffic activity" detail="Cumulative decisions in the current replay" className="traffic-panel"
-        actions={<div className="legend"><span><i />Normal</span><span><i />Flagged</span></div>}>
+        actions={<div className="legend"><span><i />Normal</span><span><i />{state.experimental ? 'Immediate alerts' : 'Flagged'}</span>{state.experimental && <><span><i style={{background:chartTheme.amber}}/>Anomaly queue</span><span><i style={{background:'#85a9ff'}}/>RF review</span></>}</div>}>
         {state.chart.length ? <div className="chart tall">
           <ResponsiveContainer><AreaChart data={state.chart} margin={{top: 10, right: 16, bottom: 0, left: -20}}>
             <defs><linearGradient id="normalFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={chartTheme.teal} stopOpacity={.30} /><stop offset="100%" stopColor={chartTheme.teal} stopOpacity=".01" /></linearGradient></defs>
@@ -144,7 +176,9 @@ function CommandCenter({ state, scenarios, operate, busy, open, navigate }: {
             <YAxis allowDecimals={false} tick={{fill: chartTheme.axis, fontSize: 11}} axisLine={false} tickLine={false} />
             <Tooltip contentStyle={tooltip} labelFormatter={n => 'Flow ' + n} />
             <Area type="monotone" dataKey="normal" name="Normal" stroke={chartTheme.teal} strokeWidth={2} fill="url(#normalFill)" isAnimationActive={false} />
-            <Area type="monotone" dataKey="alert" name="Flagged" stroke={chartTheme.red} strokeWidth={2} fill={chartTheme.red} fillOpacity={.08} isAnimationActive={false} />
+            <Area type="monotone" dataKey={state.experimental ? 'immediate' : 'alert'} name={state.experimental ? 'Immediate alerts' : 'Flagged'} stroke={chartTheme.red} strokeWidth={2} fill={chartTheme.red} fillOpacity={.08} isAnimationActive={false} />
+            {state.experimental && <><Area type="monotone" dataKey="anomaly" name="Anomaly queue" stroke={chartTheme.amber} fill="transparent" strokeWidth={2} isAnimationActive={false}/>
+              <Area type="monotone" dataKey="review" name="RF review" stroke="#85a9ff" fill="transparent" strokeWidth={2} isAnimationActive={false}/></>}
           </AreaChart></ResponsiveContainer>
         </div> : <div className="chart-placeholder"><Empty><strong>Awaiting traffic</strong><p>Start a replay to see actual model decisions.</p></Empty></div>}
       </Panel>
@@ -153,11 +187,11 @@ function CommandCenter({ state, scenarios, operate, busy, open, navigate }: {
         actions={<button className="text-button" onClick={() => navigate('investigate')}>Investigate</button>}>
         <IncidentList items={state.recent} open={open} compact />
       </Panel>
-      <Panel title="Detection engine" detail="Supervised and anomaly scores evaluated independently">
+      <Panel title="Detection engine" detail={state.experimental ? 'Frozen RF immediate alerts · optional investigation channels' : 'Supervised and anomaly scores evaluated independently'}>
         <div className="engine-list">
           <div><Cpu size={17}/><span><strong>Random Forest</strong><small>Supervised cutoff {state.thresholds.attack.toFixed(3)}</small></span><i /></div>
-          <div><Activity size={17}/><span><strong>Isolation Forest</strong><small>Anomaly cutoff {state.thresholds.anomaly.toFixed(3)}</small></span><i /></div>
-          <div><Sparkles size={17}/><span><strong>TreeSHAP</strong><small>Per-incident feature contributions</small></span><i /></div>
+          <div><Activity size={17}/><span><strong>{state.experimental ? 'Service-specific Isolation Forest' : 'Isolation Forest'}</strong><small>{state.experimental ? `${state.service_investigation_enabled ? 'Investigation enabled' : 'Investigation disabled'} · rank cutoff ${state.thresholds.anomaly}` : `Anomaly cutoff ${state.thresholds.anomaly.toFixed(3)}`}</small></span><i /></div>
+          <div><Sparkles size={17}/><span><strong>TreeSHAP</strong><small>Explains the incident's recorded RF model</small></span><i /></div>
         </div>
       </Panel>
     </div>
@@ -165,17 +199,18 @@ function CommandCenter({ state, scenarios, operate, busy, open, navigate }: {
       <Panel title="Detection priority" detail="All incidents in this replay · evidence-based analyst triage">
         <div className="severity-grid">{severityOrder.map(value => <div key={value}><SeverityBadge value={value}/><strong>{state.statistics.severities[value]}</strong>
           <div className={'severity-track ' + severityTone[value]}><span style={{width: percent(state.suspicious ? state.statistics.severities[value] / state.suspicious : 0)}}/></div></div>)}</div>
-        <p className="note">Critical: both alert thresholds crossed. High: supervised alert. Medium: anomaly only. Low: review band. Priority does not confirm an attack.</p>
+        <p className="note">{state.experimental ? 'High: immediate RF alert. Medium: separate anomaly investigation. Low: separate RF review. IF never promotes an RF alert to Critical.' : 'Critical: both alert thresholds crossed. High: supervised alert. Medium: anomaly only. Low: review band.'} Priority does not confirm an attack.</p>
       </Panel>
       <Panel title="Attack timeline" detail="Latest replay events · timestamps reflect this demonstration">
         {state.chart.length ? <ol className="attack-timeline">{state.chart.slice(-5).reverse().map(event => <li key={event.index}>
           <time>{clock(event.time)}</time><button className="timeline-event" disabled={!event.incident} onClick={() => event.incident && open(event.incident)}>
-            <strong>{labels[event.decision]}</strong><small>{deviceNames[event.device]} · Flow {event.index}</small></button></li>)}</ol> : <Empty>Start a scenario to build the event timeline.</Empty>}
+            <strong>{channelLabel(event.decision, state.experimental)}</strong><small>{deviceNames[event.device]} · Flow {event.index}</small></button></li>)}</ol> : <Empty>Start a scenario to build the event timeline.</Empty>}
       </Panel>
     </div>
-    {state.comparison && state.flows > 0 && <Panel title="Replay comparison" detail="The TTL rule and hybrid detector score the same labeled flows. Review-band cases count as non-alerts here.">
+    <EngineComparison state={state}/>
+    {state.comparison && state.flows > 0 && <Panel title="TTL rule vs selected engine" detail="Both score the same labeled flows. Review cases and experimental anomaly queue cases count as non-alerts here.">
       <div className="table-wrap"><table><thead><tr><th>Detector</th><th>Correct detections</th><th>False alarms</th><th>Missed attacks</th><th>Correct normal</th></tr></thead>
-        <tbody>{(['rule', 'hybrid'] as const).map(key => <tr key={key}><td>{key === 'rule' ? 'TTL rule' : 'SentinelAI hybrid'}</td>
+        <tbody>{(['rule', 'hybrid'] as const).map(key => <tr key={key}><td>{key === 'rule' ? 'TTL rule' : state.experimental ? 'Experimental RF alerts' : 'SentinelAI V1 hybrid'}</td>
           {(['tp', 'fp', 'fn', 'tn'] as const).map(metric => <td key={metric}>{state.comparison?.[key][metric] ?? 0}</td>)}</tr>)}</tbody></table></div>
     </Panel>}
   </>
@@ -283,16 +318,21 @@ function Investigation({ selected, open, state, ask, update, reportError }: {
     {!record ? <Panel title="Incident evidence">{error ? <Failure message={error} retry={() => setAttempt(attempt + 1)}/> : loading ? <Loading label="Loading evidence and model explanation…"/> : <Empty>Select an incident to see the model evidence and investigation timeline.</Empty>}</Panel> :
       <div className="stack">
         <Panel title={incidentId(record.id) + ' · ' + deviceNames[record.device]} detail={record.source + ' · ' + record.scenario}>
-          <div className="incident-tags"><SeverityBadge value={record.severity}/><Badge decision={record.decision} /><span className="badge neutral">{record.status}</span></div>
-          <p>{scoreExplanation(record.decision, record.attack_score, record.anomaly_score, record.thresholds)}</p>
+          <div className="incident-tags"><SeverityBadge value={record.severity}/><Badge decision={record.decision} experimental={record.experimental} /><span className="badge neutral">{record.status}</span>
+            {record.experimental && <span className="badge anomaly">EXPERIMENTAL · OFFLINE</span>}</div>
+          <p>{scoreExplanation(record.decision, record.attack_score, record.anomaly_score, record.thresholds, record.experimental)}</p>
           <div className="evidence-note"><ShieldAlert size={18}/><p>{record.severity_reason} Severity is an analyst priority policy, separate from the model decision.</p></div>
           <div className="score-grid">
-            <div><small>Supervised attack score</small><strong>{record.attack_score.toFixed(3)}</strong><span>Threshold {record.thresholds.attack.toFixed(3)}</span></div>
-            <div><small>Isolation Forest anomaly score</small><strong>{record.anomaly_score.toFixed(3)}</strong><span>Threshold {record.thresholds.anomaly.toFixed(3)}</span></div>
+            <div><small>Supervised attack score</small><strong>{record.attack_score.toFixed(3)}</strong><span>Threshold {record.thresholds.attack}</span></div>
+            <div><small>{record.experimental ? 'Service IF normal-reference rank' : 'Isolation Forest anomaly score'}</small><strong>{record.anomaly_score === null ? 'Disabled' : record.anomaly_score.toFixed(record.experimental ? 4 : 3)}</strong><span>{record.experimental ? 'Investigation cutoff ' + record.thresholds.anomaly : 'Threshold ' + record.thresholds.anomaly.toFixed(3)}</span></div>
           </div>
           <p className="note">The supervised score is not a calibrated attack probability. The anomaly score measures unusualness on a different scale; the two scores cannot be compared directly.</p>
           <dl className="key-values"><dt>Replay timestamp</dt><dd>{new Date(record.at).toLocaleString()}</dd>
-            <dt>Model profile</dt><dd>{record.model_profile === 'heldout' ? 'Family excluded' : 'Full'}</dd>
+            <dt>Recorded model version</dt><dd>{record.version}</dd>
+            <dt>Model profile</dt><dd>{record.experimental ? 'Frozen 31-feature RF' : record.model_profile === 'heldout' ? 'Family excluded' : 'Full'}</dd>
+            {record.experimental && <><dt>RF score review at detection</dt><dd>{record.review_enabled ? 'Enabled · cutoff ' + record.thresholds.review : 'Disabled'}</dd>
+              <dt>Service IF investigation at detection</dt><dd>{record.service_investigation_enabled ? 'Enabled' : 'Disabled'}</dd>
+              {record.anomaly_context && <><dt>Anomaly normal reference</dt><dd>{record.anomaly_context.service} · {record.anomaly_context.reference} · {record.anomaly_context.normal_reference_rows} rows</dd></>}</>}
             <dt>Operating mode at detection</dt><dd>{modes[record.mode]}</dd><dt>TTL rule flagged</dt><dd>{record.rule_flag ? 'Yes' : 'No'}</dd>
             <dt>Predicted family</dt><dd>Family classifier withheld</dd>
             {record.family && <><dt>Benchmark ground truth</dt><dd>{record.family}</dd></>}
@@ -307,7 +347,7 @@ function Investigation({ selected, open, state, ask, update, reportError }: {
           </div>
         </Panel>
         {record.explanation && <Panel title="Supervised prediction explanation"
-          detail={`TreeSHAP baseline ${record.explanation.base.toFixed(3)} + net contribution ${record.explanation.total.toFixed(3)}. Positive values raise the Random Forest score.`}>
+          detail={`${record.explanation.version ?? record.version} · TreeSHAP baseline ${record.explanation.base.toFixed(3)} + net contribution ${record.explanation.total.toFixed(3)}. Positive values raise this RF model's score.`}>
           <div className="shap-equation"><span>Typical model baseline<strong>{record.explanation.base.toFixed(3)}</strong></span><b>+</b><span>All feature effects<strong>{record.explanation.total.toFixed(3)}</strong></span><b>≈</b><span>This flow's score<strong>{(record.explanation.base + record.explanation.total).toFixed(3)}</strong></span></div>
           <p className="note">Red bars push toward a suspected attack; teal bars push toward normal. The list shows the strongest effects, so its visible terms may not sum to the total. SHAP describes this model's reasoning, not the cause of an attack or the Isolation Forest decision.</p>
           <div className="shap-list">{record.explanation.shap.map(item => <div key={item.feature}>
@@ -316,13 +356,13 @@ function Investigation({ selected, open, state, ask, update, reportError }: {
             <strong className={item.effect >= 0 ? 'red-text' : 'teal-text'}>{item.effect >= 0 ? '+' : ''}{item.effect.toFixed(3)}</strong>
           </div>)}</div>
         </Panel>}
-        <Panel title="Normal traffic comparison" detail="Observed values outside the middle 90% of normal training traffic. These ranges describe the flow independently of the Isolation Forest score.">
+        <Panel title="Normal traffic comparison" detail={record.experimental ? 'Reference percentile bands are not included in the frozen experimental artifact.' : 'Observed values outside the middle 90% of normal training traffic. These ranges describe the flow independently of the Isolation Forest score.'}>
           {record.explanation?.normal_comparison.length ? <div className="table-wrap"><table><thead><tr><th>Feature</th><th>Observed</th><th>Normal median</th><th>5th–95th percentile</th></tr></thead>
             <tbody>{record.explanation.normal_comparison.map(item => <tr key={item.feature}><td>{item.label}</td><td>{format(item.value)}</td>
               <td>{format(item.median)}</td><td>{format(item.p05)} – {format(item.p95)}</td></tr>)}</tbody></table></div>
-            : <p>{record.explanation ? 'No numeric feature fell outside its reference interval.' : 'Reference comparisons are unavailable for this stored model version.'}</p>}
+            : <p>{record.explanation?.normal_reference_note ?? (record.explanation ? 'No numeric feature fell outside its reference interval.' : 'Reference comparisons are unavailable for this stored model version.')}</p>}
         </Panel>
-        <Panel title="Recorded flow features"><dl className="key-values">{Object.entries(record.features).map(([key, value]) =>
+        <Panel title="Recorded flow features" detail={record.experimental ? 'Observed flow attributes. The RF uses its frozen 31-feature schema; recorded duration is excluded from RF alerts.' : undefined}><dl className="key-values">{Object.entries(record.features).map(([key, value]) =>
           <div className="kv-line" key={key}><dt>{key}</dt><dd>{typeof value === 'number' ? format(value, 5) : value}</dd></div>)}</dl></Panel>
         <Panel title="Investigation timeline"><ol className="timeline">{record.timeline.map((event, index) =>
           <li key={index}><strong>{event.action}</strong><time>{new Date(event.at).toLocaleString()}</time></li>)}</ol>
@@ -391,7 +431,7 @@ function HistoryPage({ open, state }: { open: (id: number) => void; state: State
   </Panel>
 }
 
-function Confusion({ result }: { result: Metrics }) {
+function Confusion({ result }: { result: Pick<Metrics, 'tn' | 'fp' | 'fn' | 'tp'> }) {
   return <div className="matrix" aria-label="Confusion matrix">
     <span /><span>Predicted normal</span><span>Predicted alert</span>
     <span>Actual normal</span><strong>{result.tn.toLocaleString()}<small>True negatives</small></strong><strong>{result.fp.toLocaleString()}<small>False alarms</small></strong>
@@ -399,7 +439,63 @@ function Confusion({ result }: { result: Metrics }) {
   </div>
 }
 
-function Laboratory() {
+function ExperimentalResearch({state}: {state: State}) {
+  const [data, setData] = useState<ExperimentalEvidence | null>(null)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [mode, setMode] = useState<Mode>('low')
+  const [budgetEngine, setBudgetEngine] = useState<EngineId | 'retuned_rf'>('experimental')
+  const [budgetIndex, setBudgetIndex] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    setError('')
+    api<ExperimentalEvidence>('/evaluation/experimental', undefined, 'GET', controller.signal).then(setData).catch(e => {if (!controller.signal.aborted) setError(e.message)})
+    return () => controller.abort()
+  }, [attempt])
+  if (!data) return <Panel title="Experimental development evidence">{error ? <Failure message={error} retry={() => setAttempt(attempt + 1)}/> : <Loading label="Loading frozen model-selection evidence…"/>}</Panel>
+  const names = {v1: 'V1 hybrid procedure', experimental: 'Optimized RF31 procedure', retuned_rf: 'Retuned original RF'}
+  const points = data.budget_points[budgetEngine]
+  const point = points[Math.min(budgetIndex, points.length - 1)]
+  const curve = Object.entries(data.budget_points).flatMap(([engine, rows]) => rows.map(row => ({...row, engine, name:names[engine as keyof typeof names]})))
+  const ci = data.confidence_intervals.delta.recall
+  return <>
+    <div className="evidence-note experimental-note"><FlaskConical size={20}/><p><strong>EXPERIMENTAL · GROUPED DEVELOPMENT RESULTS</strong><br/>
+      {data.n.toLocaleString()} development flows · five grouped outer folds · canonical estimator seed {data.canonical_seed}. Feature/parameter selection and threshold calibration used separate inner roles.
+      These are refitted model procedures, not a new evaluation of final deployed weights. No independent validation or optimized historical-test result is available.</p></div>
+    <Panel title="V1 vs optimized · saved development comparison" detail="Actual saved model-selection results. Change this research view without changing replay settings.">
+      <label className="research-mode">Comparison mode<select aria-label="Research comparison mode" value={mode} onChange={e => setMode(e.target.value as Mode)}>{Object.entries(modes).map(([key,name]) => <option value={key} key={key}>{name}</option>)}</select></label>
+      <div className="table-wrap"><table><thead><tr><th>Procedure</th><th>Precision</th><th>Recall</th><th>F1</th><th>False-positive rate</th><th>False alarms</th><th>Missed attacks</th></tr></thead>
+        <tbody>{(['v1','retuned_rf','experimental'] as const).map(engine => {const m=data.metrics[engine][mode]; return <tr key={engine}><td>{names[engine]}</td>
+          <td>{percent(m.precision)}</td><td>{percent(m.recall)}</td><td>{percent(m.f1)}</td><td>{percent(m.fpr)}</td><td>{m.fp.toLocaleString()}</td><td>{m.fn.toLocaleString()}</td></tr>})}</tbody></table></div>
+      <div className="lab-grid">{(['v1','experimental'] as const).map(engine => <div key={engine}><h3>{names[engine]} · {modes[mode]}</h3><Confusion result={data.metrics[engine][mode]}/></div>)}</div>
+      <p className="note">Across three estimator seeds on the same folds, the conditional 95% interval for Low-mode recall gain over retuned RF is +{(100*ci[0]).toFixed(2)} to +{(100*ci[1]).toFixed(2)} percentage points. This excludes new-site and full retraining uncertainty.</p>
+    </Panel>
+    <Panel title="Alert-budget explorer" detail="Browse measured development decisions at calibration-frozen operating points. This control never retunes or changes the replay model.">
+      <label className="research-mode">Budget procedure<select aria-label="Alert-budget engine" value={budgetEngine} onChange={e => {setBudgetEngine(e.target.value as typeof budgetEngine); setBudgetIndex(0)}}>
+        <option value="experimental">Optimized RF31 · saved budget ladder</option><option value="retuned_rf">Retuned RF · saved budget ladder</option><option value="v1">V1 hybrid · three saved modes</option></select></label>
+      <label className="slider-label">Saved operating point <strong>{point.operation.replace('budget_', 'Calibration FPR budget ')}</strong>
+        <input aria-label="Saved alert-budget point" type="range" min={0} max={points.length-1} value={Math.min(budgetIndex, points.length-1)} onChange={e => setBudgetIndex(Number(e.target.value))}/></label>
+      <div className="mini-metrics"><div><small>Measured recall</small><strong>{percent(point.recall)}</strong></div><div><small>Measured FPR</small><strong>{percent(point.fpr)}</strong></div>
+        <div><small>False alarms</small><strong>{point.fp.toLocaleString()}</strong></div><div><small>Missed attacks</small><strong>{point.fn.toLocaleString()}</strong></div></div>
+      <div className="chart tall"><ResponsiveContainer><LineChart margin={{top:15,right:20,bottom:25,left:0}}><CartesianGrid stroke={chartTheme.grid} strokeDasharray="4 5"/>
+        <XAxis type="number" dataKey="fpr" tickFormatter={percent} stroke={chartTheme.axis} label={{value:'False-positive rate',position:'bottom',fill:chartTheme.axis}}/>
+        <YAxis type="number" dataKey="recall" domain={[0,1]} tickFormatter={percent} stroke={chartTheme.axis}/>
+        <Tooltip contentStyle={tooltip} formatter={(n:number) => percent(n)} labelFormatter={(n:number) => 'FPR ' + percent(n)}/>
+        {(['v1','retuned_rf','experimental'] as const).map((engine,i) => <Line key={engine} data={curve.filter(p => p.engine===engine)} dataKey="recall" name={names[engine]} stroke={[chartTheme.amber,'#879ab7',chartTheme.teal][i]} dot={false} strokeWidth={2} isAnimationActive={false}/>)}</LineChart></ResponsiveContainer></div>
+      <p className="note">The calibration budget and realized evaluation FPR can differ. Lines connect saved operating points; they are not additional evaluated thresholds. V1 has only three points in this study.</p>
+    </Panel>
+    <Panel title="Frozen experimental model card" detail={data.version}>
+      <div className="lab-grid"><div><h3>31-feature RF · immediate attack alerts</h3><p>200 trees · maximum depth 20 · minimum leaf 2 · max features 0.5 · sample fraction 0.85 · seed 42.</p>
+        <p className="note">Removed: {data.excluded_features.join(', ')}. Retained load features are time-derived, and connection counters require history; this is not a time-free extractor.</p></div>
+        <div className="table-wrap"><table><thead><tr><th>Frozen mode</th><th>RF attack</th><th>RF review</th><th>Service IF queue rank</th></tr></thead><tbody>{(['low','balanced','maximum'] as const).map(m => <tr key={m}><td>{modes[m]}</td><td>{data.thresholds[m].attack}</td><td>{data.thresholds[m].review}</td><td>{data.thresholds[m].service_investigation}</td></tr>)}</tbody></table></div></div>
+      <details><summary>Exact alert features and artifact fingerprint</summary><p className="note">{data.features.join(', ')}</p><code className="hash-value">{data.fingerprint}</code></details>
+      <ul className="steps">{data.disclosures.map(text => <li key={text}>{text}</li>)}</ul>
+    </Panel>
+    <EngineComparison state={state}/>
+  </>
+}
+
+function Laboratory({state}: {state: State}) {
   const [data, setData] = useState<Evaluation | null>(null)
   const [error, setError] = useState('')
   const [scope, setScope] = useState<'validation' | 'official' | 'strict'>('official')
@@ -423,6 +519,8 @@ function Laboratory() {
   const point = data.threshold_grid[Math.max(gridIndex, 0)]
   const held = data.held_out[family]
   return <div className="stack">
+    <ExperimentalResearch state={state}/>
+    <h2 className="evidence-section-title">Preserved V1 historical and validation evidence</h2>
     <div className="evidence-note"><FlaskConical size={20}/><p><strong>Frozen research evidence · {data.version}</strong><br/>Metrics below come from saved evaluation files. Replay samples illustrate decisions and do not estimate accuracy. Select the feature-disjoint test to exclude exact cleaned-feature overlap with the official training set.</p></div>
     <div className="lab-grid">
       <Panel title="Evaluation explorer" detail={`${result.n.toLocaleString()} flows · ${data.version}`}>
@@ -465,7 +563,7 @@ function Laboratory() {
           <td>{metric.batch_predict_ms_per_flow === undefined ? '—' : format(metric.batch_predict_ms_per_flow)}</td></tr>)}</tbody></table></div>
     </Panel>
     <div className="lab-grid">
-      <Panel title="Global TreeSHAP importance" detail={`Mean absolute grouped contribution over ${data.shap.sample_n} validation flows`}>
+      <Panel title="V1 global TreeSHAP importance" detail={`V1 RF only · Mean absolute grouped contribution over ${data.shap.sample_n} validation flows`}>
         <div className="chart tall" style={{height: 290}}><ResponsiveContainer><BarChart data={data.shap.importance.slice(0, 8)} layout="vertical" margin={{top: 0, right: 20, left: 5, bottom: 8}}>
           <XAxis type="number" stroke={chartTheme.axis} /><YAxis type="category" dataKey="feature" interval={0} tick={{fontSize: 12}} width={130} stroke={chartTheme.axis} />
           <Tooltip contentStyle={tooltip} /><Bar dataKey="importance" name="Mean |SHAP|" fill={chartTheme.teal} radius={[0, 4, 4, 0]} />
@@ -482,7 +580,7 @@ function Laboratory() {
       </Panel>
     </div>
     {card && <Panel title="Model card & calibration" detail="Preserved release · model checksums verified at startup">
-      <div className="lab-grid"><div><h3>Why scores stay uncalibrated</h3><p>The saved isotonic calibration probe worsened Brier loss on both test partitions, so it is not deployed. Lower Brier loss is better. No model, threshold or evaluation metric was changed in this improvement pass.</p></div>
+      <div className="lab-grid"><div><h3>Why V1 scores stay uncalibrated</h3><p>The saved V1 isotonic calibration probe worsened Brier loss on both test partitions, so it is not deployed. Lower Brier loss is better. The V1 release, thresholds and historical results remain unchanged; the experimental engine also retains its validated uncalibrated scores.</p></div>
         <div className="table-wrap"><table><thead><tr><th>Partition</th><th>Raw Brier</th><th>Calibrated Brier</th></tr></thead><tbody>{(['official','strict'] as const).map(key => <tr key={key}><td>{key === 'strict' ? 'Feature-disjoint' : 'Official test'}</td><td>{card.calibration[key].raw_brier.toFixed(5)}</td><td>{card.calibration[key].isotonic_brier.toFixed(5)}</td></tr>)}</tbody></table></div></div>
       <ul className="steps">{card.limitations.map(text => <li key={text}>{text}</li>)}</ul>
     </Panel>}
@@ -527,7 +625,7 @@ function Demo({ state, scenarios, play, reveal, close }: {
   const demos = [
     ['normal', 'Normal operation', 'Observe baseline campus traffic and any false alerts.'],
     ['known', 'Known attack', 'Open an incident and inspect its TreeSHAP explanation.'],
-    ['unfamiliar', 'Unfamiliar traffic', 'Replay a family excluded during model fitting.'],
+    ['unfamiliar', 'Unfamiliar traffic', state.experimental ? 'V1 held-out example; experimental RF was trained with all families.' : 'Replay a family excluded during V1 model fitting.'],
     ['mixed', 'Rule versus hybrid', 'Compare correct detections, false alarms and misses on identical flows.'],
   ]
   return <Dialog title="Defending a University Network" close={close}>
@@ -638,9 +736,10 @@ function App() {
       </header>
       <div className="workspace" id="workspace" tabIndex={-1}>
         <div className="simulation-banner"><Shield size={15}/><strong>LOCAL SIMULATION</strong><span>Recorded benchmark flows · Synthetic campus devices · No live network enforcement</span></div>
+        {state && <EngineControls state={state} operate={operate} busy={busy}/>}
         <div className="page-head"><div><span className="eyebrow">SENTINELAI / SECURITY OPERATIONS</span><h1>{title}</h1><p>{description[page]}</p></div>
           {state && <label className="mode-label"><Gauge size={17}/><span>Operating mode</span><select aria-label="Operating mode"
-            value={state.mode} disabled={busy} onChange={e => operate({action: 'configure', mode: e.target.value as Mode})}>
+            value={state.mode} disabled={busy || ['running','paused'].includes(state.status)} onChange={e => operate({action: 'configure', mode: e.target.value as Mode})}>
             {Object.entries(modes).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>}
         </div>
         {(error || state?.error) && <div className="error" role="alert"><CircleAlert size={19}/>{error || state?.error}<button className="icon-button" onClick={() => setError('')} aria-label="Dismiss message"><X size={17}/></button></div>}
@@ -653,7 +752,7 @@ function App() {
           {page === 'command' && <CommandCenter state={state} scenarios={scenarios} operate={operate} busy={busy} open={open} navigate={navigate} />}
           {page === 'map' && <NetworkMap state={state} open={open} />}
           {page === 'investigate' && <Investigation selected={incident} open={open} state={state} ask={ask} update={setState} reportError={setError} />}
-          {page === 'lab' && <Laboratory />}
+          {page === 'lab' && <Laboratory state={state}/>}
           {page === 'history' && <HistoryPage open={open} state={state} />}
         </>}
       </div>

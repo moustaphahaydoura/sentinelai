@@ -4,6 +4,12 @@ SEVERITIES = ("Critical", "High", "Medium", "Low")
 
 
 def severity(record):
+    if record.get("experimental"):
+        if record["decision"] == "known":
+            return "High", "Frozen experimental Random Forest crossed its attack cutoff. Anomaly evidence does not promote this priority."
+        if record["decision"] == "anomaly":
+            return "Medium", "Optional service-specific anomaly investigation case, separate from immediate attack alerts."
+        return "Low", "Optional Random Forest score review case, separate from immediate attack alerts."
     if record["decision"] == "known":
         if record["anomaly_score"] >= record["thresholds"]["anomaly"]:
             return "Critical", "Both supervised and anomaly thresholds were crossed. Prioritize investigation."

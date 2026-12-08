@@ -1,5 +1,28 @@
 # SentinelAI Defending a University Network
 
+## Optional experimental walkthrough
+
+Keep the original V1 demonstration as the default. To show the controlled
+experimental extension, stop replay, select **Optimized RF31 · experimental**,
+keep **Low false alarms**, and explicitly enable **RF score review** and
+**Service IF investigation**. Select **Experimental queue walkthrough** and start.
+Its six chosen development/calibration flows illustrate two immediate RF alerts,
+two review cases and two anomaly cases. They include wrong decisions and must
+not be presented as an accuracy evaluation or independent validation.
+
+Open an anomaly case: point out that its rank is unusualness evidence and its
+RF score remains below the immediate-alert cutoff. SHAP explains the recorded
+RF, not IF or causality. Notes, simulated quarantine/release and exports work
+as before. Compare both engines on the identical replay flows in Command Center
+or AI Laboratory. The new Laboratory metrics are grouped development results;
+the preserved historical panels below apply to V1. Budget exploration does not
+retune replay. The V1 held-out-Fuzzers example is not an unseen-family experiment
+for RF31, which was trained with all families.
+
+Use **Return to V1** when stopped, or **Reset replay**, to restore the original
+engine. The existing slide deck and original sequence below retain their V1
+research scope; no independent validation or live protection should be claimed.
+
 **Runtime target** 5–7 minutes for the live segment. Use Balanced mode and the Demo mode shortcuts. They start at 4× playback. The full slide deck hands off to the console before returning to limitations and conclusions.
 
 ## Assign presenters

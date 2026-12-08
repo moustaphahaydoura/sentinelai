@@ -26,9 +26,15 @@ export function incidentQuery(values: Record<string, string>) {
   return query.toString()
 }
 
-export function scoreExplanation(decision: Decision, attack: number, anomaly: number, limits: Threshold) {
+export function scoreExplanation(decision: Decision, attack: number, anomaly: number | null, limits: Threshold, experimental = false) {
+  if (experimental) {
+    if (decision === 'known') return `Experimental immediate attack alert: the RF score (${attack.toFixed(3)}) crossed the frozen cutoff (${limits.attack}). Validate the finding against independent evidence.`
+    if (decision === 'anomaly') return `Anomaly investigation queue: the service IF normal-reference rank (${anomaly?.toFixed(4) ?? 'unavailable'}) crossed ${limits.anomaly}. This is unusualness evidence, separate from immediate attack alerts.`
+    if (decision === 'review') return `RF score review queue: the score (${attack.toFixed(3)}) entered the frozen review band (${limits.review} to ${limits.attack}). This case is not an immediate attack alert.`
+    return 'No enabled experimental alert or investigation channel was reached. Optional queues may be disabled. A normal decision does not guarantee safe traffic.'
+  }
   if (decision === 'known') return `The supervised score (${attack.toFixed(3)}) met the attack cutoff (${limits.attack.toFixed(3)}). Treat this as a suspected attack and validate the evidence.`
-  if (decision === 'anomaly') return `The anomaly score (${anomaly.toFixed(3)}) met its cutoff (${limits.anomaly.toFixed(3)}), while the supervised score stayed below its attack cutoff. Unusual traffic needs investigation.`
+  if (decision === 'anomaly') return `The anomaly score (${anomaly?.toFixed(3) ?? 'unavailable'}) met its cutoff (${limits.anomaly.toFixed(3)}), while the supervised score stayed below its attack cutoff. Unusual traffic needs investigation.`
   if (decision === 'review') return `The supervised score entered the review band (${limits.review.toFixed(3)} to ${limits.attack.toFixed(3)}). Neither alert threshold was crossed.`
   return 'Neither alert threshold nor the review band was reached. A normal decision does not guarantee safe traffic.'
 }

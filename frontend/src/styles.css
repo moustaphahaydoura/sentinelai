@@ -375,3 +375,24 @@ th, td { padding: 12px 9px; }
   .shap-list > div {grid-template-columns: minmax(105px,1fr) minmax(25px,.45fr) 50px; gap: 6px;}
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after {animation: none !important; transition: none !important;} }
+
+.engine-settings {display:grid; grid-template-columns:minmax(220px,1fr) minmax(260px,1.6fr) auto; gap:16px; align-items:center; background:var(--inner); border:1px solid var(--border); border-radius:10px; padding:16px; margin:18px 0;}
+.engine-settings > label {display:grid; gap:7px; font-size:.8125rem; color:var(--muted);}
+.engine-settings select {width:100%;}
+.engine-status {display:grid; gap:7px; justify-items:start; min-width:0;}
+.engine-status strong {font-size:.8125rem; overflow-wrap:anywhere;}
+.engine-status small, .queue-settings small {color:var(--muted); font-size:.75rem;}
+.engine-settings > .note, .queue-settings {grid-column:1/-1; margin:0;}
+.experimental-settings {border-color:#665138; background:linear-gradient(120deg,#1e2835,#1b283d);}
+.queue-settings {display:flex; flex-wrap:wrap; align-items:center; gap:12px 22px; padding-top:12px; border-top:1px solid var(--border);}
+.queue-settings .check-label {font-size:.8125rem;}
+.research-mode {display:flex; flex-wrap:wrap; align-items:center; gap:12px; font-size:.875rem; margin-bottom:16px;}
+.research-mode select {max-width:100%;}
+.experimental-note {border-color:#665138; background:#2a2a30;}
+.evidence-section-title {padding-top:24px; border-top:1px solid var(--border); font-size:1.2rem;}
+.hash-value {display:block; overflow-wrap:anywhere; font-size:.75rem; margin-top:12px; color:var(--teal);}
+details {margin-top:18px;}
+summary {cursor:pointer; font-size:.875rem;}
+.amber-text {color:var(--amber);}
+@media (max-width:1000px) {.engine-settings {grid-template-columns:minmax(220px,1fr) minmax(220px,1fr);} .engine-settings > button {grid-column:1/-1; justify-self:start;}}
+@media (max-width:635px) {.engine-settings {grid-template-columns:minmax(0,1fr); padding:13px;} .queue-settings {display:grid; gap:5px;} .research-mode select {width:100%;} .engine-status {grid-column:1/-1;}}

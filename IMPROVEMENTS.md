@@ -218,6 +218,50 @@ during the repeated replay and device-selection changes. The frontend suite now
 passes 13 tests, including two measurement regressions, and the production build
 passes. No backend/model/dependency changes were needed for this follow-up.
 
+## Comprehensive browser testing — 4 December 2026
+
+Interacted with the running Windows website through browser automation, using
+the actual controls and download links. All 64 browser test groups passed after
+fixing one history-search defect. The detailed results, observed values,
+screenshots and downloaded evidence are in
+[`reports/browser-e2e-2026-12-04/`](reports/browser-e2e-2026-12-04/).
+The machine-readable record is [`report.json`](reports/browser-e2e-2026-12-04/report.json).
+
+| Requested area | Verified behavior |
+| --- | --- |
+| Command Center | All four replay scenarios; start, pause, resume, stop, restart, scenario change and reset; counters, charts, severity, comparison and incident timeline navigation. |
+| Network Map | All five devices, selection and details, live updates, zoom/fit, persistent simulated quarantine and released topology. |
+| Threat Investigation | Threshold-aware scores, signed SHAP, acknowledge/investigate/resolve, escaped persistent notes, cancel/apply/release quarantine, assistant topics and PDF download. |
+| AI Laboratory | All 36 partition/mode/detector combinations match saved evaluation counts and rounded metrics; threshold extremes, four held-out families, SHAP labels and independent live settings. |
+| Reports & History | Pagination, exact ID and text search, combined filters, current replay, empty results, native date inputs, invalid-range recovery, refresh and CSV/PDF downloads. |
+| Demo mode | All four guided scenes; dialog close/Escape; all three jury challenges; labels hidden before reveal; actual false-positive and false-negative outcomes retained. |
+
+The search fix in `app/store.py` includes displayed endpoint names and decision
+labels in the existing shared query predicate. Previously, “DNS Services” found
+no records while “dns” worked. Browser retests covered all four endpoint names,
+displayed decisions, combined filters and an 82-row matching CSV export. Eight
+regression cases were added to `tests/test_workflows.py`.
+
+Validation after the fix: **49 backend tests passed**, **13 frontend tests
+passed**, and the production build passed. No dependencies or trained artifacts
+changed. Both downloaded PDFs were checked for content and rendered layout;
+the four CSV downloads contained the expected 1, 5, 271 and 82 records.
+
+Low False Alarm mode reduced binary false alerts from four to two on the same
+24 normal replay flows; review-band incidents are excluded from binary alerts.
+Saved evaluation matrices also demonstrate the accompanying increase in missed
+attacks. These observations do not replace the validated evaluation results.
+
+The run added demonstration records to local SQLite history and one analyst
+note to test incident SA-00240, which is resolved. All test quarantines were
+released. Original incidents through SA-00218 were not edited. The app remains
+running at `http://127.0.0.1:8000/`, with a completed 60-flow Balanced mixed replay.
+The offline assistant remains a scoped evidence-based helper, and quarantine
+remains simulated. Testing covered the local in-app Chromium browser, not a
+cross-browser or production load campaign. One replay-completion wait timed out;
+the following UI observation and final statistics confirmed completion without
+an application error. No changes were pushed or merged.
+
 ## Modified-file inventory
 
 The following inventory compares the final improvement checkout with local `main`.

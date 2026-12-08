@@ -52,6 +52,27 @@ def test_store_filters_exact_id_dates_and_statistics(tmp_path, event):
     assert len(page["items"]) == 3 and page["statistics"]["total"] == 12
 
 
+@pytest.mark.parametrize(("device", "decision", "query"), [
+    ("dns", "known", " DNS SERVICES "), ("library", "known", "Library Lab"),
+    ("research", "known", "Research Lab"), ("admin", "known", "Admin Office"),
+    ("library", "known", "lab"), ("dns", "known", "suspected attack"),
+    ("dns", "review", "needs review"), ("dns", "anomaly", "anomaly"),
+])
+def test_history_search_matches_displayed_labels(tmp_path, event, device, decision, query):
+    store = Store(tmp_path / "history.sqlite3")
+    event.update(device=device, decision=decision)
+    expected = store.record(event)
+    store.record({**event, "device": "unrelated", "decision": "anomaly" if decision == "review" else "review",
+                  "scenario": "Other replay"})
+    filters = {"query": query, "device": device}
+    page = store.page(**filters)
+    assert [row["id"] for row in page["items"]] == [expected]
+    assert page["statistics"]["total"] == 1
+    exported = list(csv.DictReader(StringIO(export_csv(store.list(**filters)))))
+    assert [row["id"] for row in exported] == [str(expected)]
+    assert store.list(query=query, device="unrelated") == []
+
+
 def test_concurrent_transitions_and_quarantine_audit(tmp_path, event):
     store = Store(tmp_path / "history.sqlite3")
     first, second = store.record(event), store.record(event)

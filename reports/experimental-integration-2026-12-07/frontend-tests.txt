@@ -1,0 +1,26 @@
+
+> sentinelai-console@1.0.0 test
+> node --experimental-strip-types --test tests/*.test.mjs
+
+✔ network node dimensions survive fresh live snapshots and unrelated selection changes (5.9223ms)
+✔ network resize updates only the affected dimensions and avoids feedback renders (3.358ms)
+✔ incident filters omit empty values and encode special characters safely (1.5812ms)
+✔ exact last page and empty pagination have accurate counts (1.1508ms)
+✔ incident links survive reload and reject invalid routes and identifiers (3.5508ms)
+✔ AI explanations distinguish supervised, anomaly and review evidence (1.0564ms)
+✔ experimental channels and uncomputed anomaly evidence stay distinct (0.9376ms)
+✔ display formatting keeps incident identity and detector labels distinct (97.3168ms)
+✔ API read uses same-origin credentials and supports cancellation (100.4811ms)
+✔ API mutations send an explicit JSON body and HTTP verb (1.6335ms)
+✔ API validation details become useful errors (2.3124ms)
+✔ API handles text errors and storage failures (1.9826ms)
+✔ API reports lost local connectivity without exposing a browser TypeError (0.6876ms)
+✔ API respects a cancelled view request (0.9406ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 743.8425
