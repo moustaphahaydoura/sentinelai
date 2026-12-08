@@ -85,6 +85,23 @@ The benchmark's feature definitions include custom Argus and Bro-derived variabl
 
 Random Forest is the primary detector. The feature-disjoint validation split controls exact input overlap, and the two test sets show how results vary with the traffic evaluated. Isolation Forest recovered some attacks missed by supervised detection in two folds and increased false alarms in all four. The console provides TreeSHAP contributions for the attack score and normal-traffic reference intervals for investigating unusual measurements.
 
+## Research extension
+
+**Scope of this separate study.** The figures in this section belong to the
+uncertainty-aware/NetFlow work and its named models and protocols. They are not
+RF31 development-CV metrics or an evaluation of the frozen integrated RF31
+weights. The console keeps the two research views separately labelled; the
+selected runtime remains V1 by default. NetFlow's schema and cross-domain study
+do not establish compatible independent validation of RF31. Original timing
+measurements above remain historical. No studies were rerun for integration.
+
+
+The preserved UNSW-NB15 work established the rule and Random Forest baselines. SentinelAI's research extension introduces separate predictor-grouped stages for fitting, calibration, fusion and threshold selection. It adds calibrated boosting, benign-only anomaly and reconstruction models, all nine attack-family exclusions, entropy-based review and a portable evaluation on separate NetFlow v3 networks.
+
+The selected LightGBM reduced the historical official-test false-positive rate from 26.84% to 17.74% with 97.52% attack recall. On the same revised protocol, the re-fitted Random Forest reached 20.81% FPR and 97.39% recall. Across the family folds, OR fusion reduced average test FPR from 15.49% to 3.91% at the cost of excluded-family recall, which fell from 91.49% to 62.87%. The external results showed that the operating thresholds were sensitive to the network environment and feature definitions. The evaluation lab illustrates these trade-offs with saved benchmark flows, and the packaged replay continues to provide per-incident explanations.
+
+The results support an uncertainty-aware research prototype and motivate a separate operating point for human review. They leave the under-10% false-positive target at 95% recall and reliable cross-network transport unresolved. [Methods and interpretation](../docs/robust-ids.md) · [Literature comparison](../docs/ids-literature.md) · [Experimental evidence](../reports/robust-ids/pilot.json)
+
 ## References
 
 1. Moustafa, N., and Slay, J. (2015). UNSW-NB15, a comprehensive data set for network intrusion detection systems. MilCIS. [IEEE](https://ieeexplore.ieee.org/document/7348942)

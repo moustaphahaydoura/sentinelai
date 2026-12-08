@@ -337,6 +337,7 @@ def create_app(db=None):
         api.state.replay = Replay(api.state.store, engine, scenarios)
         api.state.explanation_lock = asyncio.Lock()
         api.state.experimental_evidence = None
+        api.state.pilot_research = None
         try:
             yield
         finally:
@@ -411,6 +412,21 @@ def create_app(db=None):
                 log.exception("Experimental research evidence unavailable")
                 raise HTTPException(503, "Saved experimental evidence is unavailable or failed its integrity check")
         return api.state.experimental_evidence
+
+    @api.get("/api/research")
+    def research():
+        from app.research import load_research
+
+        if api.state.pilot_research is None:
+            try:
+                evidence = load_research()
+            except (OSError, ValueError, KeyError, TypeError):
+                log.exception("Uncertainty research evidence unavailable")
+                raise HTTPException(503, "Saved uncertainty research evidence is unavailable or invalid")
+            if evidence is None:
+                raise HTTPException(503, "Saved uncertainty research evidence is not installed")
+            api.state.pilot_research = evidence
+        return api.state.pilot_research
 
     @api.post("/api/replay")
     async def replay(command: ReplayCommand):

@@ -78,6 +78,11 @@ def verify_runtime(research_parity=False):
             evidence = client.get("/api/evaluation/experimental")
             assert evidence.status_code == 200
             assert evidence.json()["independent_validation"] is False
+            pilot_response = client.get("/api/research")
+            assert pilot_response.status_code == 200
+            pilot = pilot_response.json()
+            assert pilot["models"] and pilot["replay"] and len(pilot["holdouts"]) == 9
+            assert client.get("/api/state").json()["engine"] == "experimental"
             configured = client.post("/api/replay",json={"action":"configure","engine":"experimental","mode":"low","review":True,"service_investigation":True})
             assert configured.json()["thresholds"]["attack"] == .74225
             client.post("/api/replay",json={"action":"start","scenario":"experimental-queues","speed":8})
@@ -96,6 +101,7 @@ def verify_runtime(research_parity=False):
     return {"v1_default":True,"rf31_available":True,"source_root":str(ROOT),
             "raw_datasets_required":False,"mode_queue_configurations":comparisons,"queue_walkthrough":counts,
             "shap_additivity_passed":True,"research_parent_parity":bool(parent is not None),
+            "uncertainty_pilot_available":True,"pilot_selected_model":pilot["selected"],"pilot_family_exclusions":len(pilot["holdouts"]),
             "runtime_fingerprint":FINGERPRINT,"artifact_sha256":sha256(ARTIFACT.read_bytes()).hexdigest(),
             "packages":{p:importlib.metadata.version(p) for p in ("numpy","pandas","scikit-learn","shap","joblib")}}
 

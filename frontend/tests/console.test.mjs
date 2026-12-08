@@ -122,3 +122,11 @@ test('API respects a cancelled view request', async () => {
   globalThis.fetch = async (_, options) => {options.signal.throwIfAborted()}
   await assert.rejects(api('/incidents', undefined, 'GET', controller.signal), {name: 'AbortError'})
 })
+
+
+test('research shortcut shares the same router as page and incident links', () => {
+  assert.deepEqual(parseRoute('#research'), {page: 'lab', incident: null})
+  assert.deepEqual(parseRoute('#research', 42), {page: 'lab', incident: 42})
+  assert.deepEqual(parseRoute('#lab'), {page: 'lab', incident: null})
+  assert.deepEqual(parseRoute('#investigate/42'), {page: 'investigate', incident: 42})
+})

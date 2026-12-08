@@ -44,7 +44,8 @@ export function pageRange(offset: number, length: number, total: number) {
 }
 
 export function parseRoute(hash: string, previousIncident: number | null = null): {page: Page; incident: number | null} {
-  const [page, id] = hash.replace(/^#/, '').split('/')
+  const [requestedPage, id] = hash.replace(/^#/, '').split('/')
+  const page = requestedPage === 'research' ? 'lab' : requestedPage
   const pages = ['command', 'map', 'investigate', 'lab', 'history']
   const incident = page === 'investigate' ? (/^\d+$/.test(id ?? '') && Number.isSafeInteger(Number(id)) && Number(id) > 0 ? Number(id) : null) : previousIncident
   return {page: pages.includes(page) ? page as Page : 'command', incident}

@@ -252,6 +252,31 @@ not authenticity against an attacker who can replace the manifest too.
 
 For training, place the official CSVs in `data/raw/` with the downloader. If the mirror is unavailable, retrieve the train and test partitions from UNSW Canberra and verify the checksums. Follow the dataset's academic-use terms. Stop the console before regenerating model artifacts. [UNSW Canberra dataset and terms](https://research.unsw.edu.au/projects/unsw-nb15-dataset)
 
+## Combined research views
+
+The AI Laboratory retains both contributors' panels. `#lab` and the legacy
+`#research` shortcut open the same Laboratory; incident links such as
+`#investigate/42` continue to work. Viewing either study never changes the engine.
+
+| Evidence | Scope | Application behavior |
+| --- | --- | --- |
+| RF31 comparison (`/api/evaluation/experimental`) | Frozen grouped development cross-validation; V1, retuned RF and RF31 procedures | Existing engine selector enables the exact experimental RF31 bundle; V1 remains default |
+| Uncertainty study (`/api/research`) | Its own grouped fitting/calibration/selection and historical feature-disjoint test results; calibration, family exclusions, review and drift | Read-only saved results and selected triage examples; no new runtime detector |
+| NetFlow v3 (`reports/netflow-v3/`) | Different flow schema, chronological splits and cross-domain pilot | Preserved research source/evidence, separate from the deployed UNSW feature extractor |
+
+Results across these rows are not a matched comparison. NetFlow findings do not
+independently validate the RF31 artifact. The uncertainty panel's Next flow button
+cycles selected saved examples; it does not start the Command Center replay.
+Research errors have retry states; a missing study leaves both detectors available.
+
+## NetFlow v3 research
+
+The NetFlow v3 pilot trains on chronological NF-UNSW-NB15-v3 flows and evaluates CIC2018 and ToN-IoT as separate network domains. It compares UNSW-only training with training on UNSW plus BoT-IoT, including a held-out attack family and an unlabeled adaptation experiment. [Dataset strategy and reproduction](docs/netflow-v3.md) · [Pilot evidence](reports/netflow-v3/pilot.json)
+
+## Uncertainty-aware IDS research
+
+Open the **Evaluation lab** to compare calibrated models, inspect the nine held-out-family experiments and replay selected triage cases with TreeSHAP. The research pipeline audits historical false positives and measures how review, detector fusion and network shift affect alerts. [Methods and reproduction](docs/robust-ids.md) · [Literature review](docs/ids-literature.md) · [Experimental results](reports/robust-ids/)
+
 ## Project structure
 
 - The research notebooks cover data exploration, model training, benchmark evaluation, and held-out-family experiments. [Notebooks](notebooks/) · [Evaluation reports](reports/)

@@ -1,20 +1,21 @@
 {
   "schema_version": 1,
-  "scope": "Exact frozen runtime, research parity export, validated preprocessing/policies, required source/evidence/dependency locks and production frontend. No datasets or large training checkpoints.",
+  "scope": "Exact frozen runtime, research parity export, validated preprocessing/policies, required source/evidence/dependency locks and production frontend. No datasets or large training checkpoints. Combined integration includes the separate saved uncertainty study; frozen RF31 artifacts and validation evidence are unchanged.",
   "runtime_version": "sentinel-rf31-experimental-2026-12-07",
   "files_sha256": {
     "app/detection.py": "03001e59aab8f649147ece035469595294b23c9184aaeb618aebe3d52eaba103",
     "app/experimental_replay.json": "2b25f44729225483170522f38562ea9b1fe8b06d3d0864f4d16ee77ca7645a8a",
-    "app/main.py": "1fe40d06905084c72906ae887581a7685c499cd43feab159344860a225d290ce",
+    "app/main.py": "09e1f470c5da51b870db1ecbd7173029fb79669d9ae002c9c6d8bfca2b509244",
+    "app/research.py": "d9bcd757692ca3b3a2525ec14943b773dc4bef6e6486e3aba7eb8b7a204b1a34",
     "app/store.py": "3483a558c01cd998ebac0d93e547847b9fd9a160e3ed65b5fbeafd3d9a3541a9",
     "app/triage.py": "1905b1a7bfedb6b3a016212620be4429035aa62629bd4d45cbd1296725c4299b",
     "data/processed/final-selection-2026-12-07/final/experimental_detector.joblib": "377cc97c9bfc10ff2dff248702c692e0ed0cfddb842e43d6df062f76cbb85d6a",
     "data/processed/final-selection-2026-12-07/final/runtime_bundle.joblib": "295bb0f359967cae14cc87ed785a2e2230cb2966a920345372181ff0f830e5c8",
     "frontend/dist/assets/charts-D5Ds0IKF.js": "590e3e32b4007fce1dfc9468f6cc01edc1dc85251c1c69e342cdb7805317397b",
+    "frontend/dist/assets/index-D_eQimz9.js": "c3323d61d7cd29f6b5538d214bc95dd6e65ba104c0b9352f3d20f9ded52c9bbb",
     "frontend/dist/assets/index-DhEZzUao.css": "3365eb6d2abba93129b9006b81b514e783eb32f3a78fd360d6356be2bcd260dd",
-    "frontend/dist/assets/index-Du9nVOzM.js": "00383e9035f8c49b2598859c5e21d79deed76e771d554eff489832efb9fb098a",
     "frontend/dist/assets/topology-BphrGK8K.js": "07f79363806e9c07546d7761e3bc189a77f44d871e53212c51876f16d5163123",
-    "frontend/dist/index.html": "cf706c2abb846f3d3b550eac8e71ea77a9b1d2a02963732b7c808a7a89f6c6db",
+    "frontend/dist/index.html": "e600eb57e6e03dd76d0cc4123dd65ad825b265ca07f70679e67f497298c837e1",
     "launch.ps1": "256c35d2593705e0bd7c3200bd588eeae455837dc013de77f26d3300ad928073",
     "models/sentinel-v1/full.joblib": "913dfa0bd9c458b1357c421ab6ac2ae7b461d4342c49cffc0451880d04a383df",
     "models/sentinel-v1/heldout.joblib": "17bdbec2d4dbc51a04c52252229c130a0ec247bb1c199be9356887ceada98ee3",
@@ -28,6 +29,8 @@
     "reports/final-selection-2026-12-07/registration.json": "303b5375e8272518f5c49e01eb87c1a2fed8df99341d97ec2f583f89ee8d736a",
     "reports/final-selection-2026-12-07/runtime_freeze.json": "270ffad912634db6d5ed597c953bf59220c846eaf42720a5c7d878b3867004a1",
     "reports/final-selection-2026-12-07/selection_evidence.json": "36dcf34e16044ad0e091b410831fc48c44b167368ce4bf56dad830aafb874aa6",
+    "reports/robust-ids/pilot.json": "c2ec7f56f61cb11b15a381ecc5b13ec8062d3d564a7b21f0c67dd6cc44c42640",
+    "reports/robust-ids/triage.json": "593d8f1f7d40f0855146161a46701c64e5ba3064172bac2fdcdf6259eeeff0bd",
     "reports/sentinel-v1/benchmark.json": "c19d2733a12804f94c3dbdaaf476a46e422011f50d8289d0accfe2b3b5cc0d17",
     "reports/sentinel-v1/calibration.json": "e1adcc4d718b3c17dc5c0b7c108d5118132903196f62434ff1469fd8c0b6da6f",
     "reports/sentinel-v1/evaluation.json": "17fe2329ecb3d2a626b76526d83eb507f7fb738cd41ed6c31fa4e8ce7a4b2f49",
@@ -47,6 +50,6 @@
     "src/sentinel_calibration.py": "79e6fa2d0725806d7ee4f0ae350e3c9a217feb370d9e162e65fe5a4b709cd933",
     "src/sentinel_experiments.py": "97ed04c72b84e7e8fc15436c94da561efcea9f383b69892e09101035c8a8ccaf",
     "src/sentinel_release_check.py": "548e5ff10f96db427d0ae65dde1b8269a118ce05d2dfc6b78fb6f6d68ba69cee",
-    "tools/verify_submission.py": "e0de4676ead4ad4969e15dd83c441b6bce1996b907cbe23d84bf70582dbd4c5c"
+    "tools/verify_submission.py": "aadffea91bfc7e6e955c2abfa712959ccf9a5067524717ab65da2531f98f65a0"
   }
 }

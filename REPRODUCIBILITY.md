@@ -154,3 +154,20 @@ Future regeneration does not restore an untouched independent test population.
 Keep threshold/model selection on grouped development roles, report unsuccessful
 experiments and preserve historical-test access disclosures. No new independent
 validation or live-network protection is claimed by this package.
+
+## Combined application's additional saved research
+
+Both Laboratory endpoints run with `requirements-runtime.txt`; the uncertainty
+viewer reads the packaged JSON reports and does not import LightGBM, XGBoost or
+training modules. All original research files remain preserved. The additional
+views do not change RF31 preprocessing, thresholds, calibration or evaluation.
+
+For an explicitly authorized future reproduction of the teammate studies, use
+separate disposable checkouts/environments and their guides: `docs/robust-ids.md`
+and `docs/netflow-v3.md`. Their optional `requirements-robust-ids.txt` and
+`requirements-netflow-v3.txt` are separate from the frozen RF31 research lock.
+In particular, the uncertainty study pins XGBoost 3.0.2 while the original RF31
+research environment pins 2.1.4; do not upgrade one environment over the other.
+The NetFlow archive/schema and its acquisition workflow are not prerequisites
+for application startup. Integration tests exercise small synthetic invariants
+and packaged evidence without downloading datasets or rerunning studies.

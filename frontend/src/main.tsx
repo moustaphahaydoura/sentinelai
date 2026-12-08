@@ -520,6 +520,7 @@ function Laboratory({state}: {state: State}) {
   const held = data.held_out[family]
   return <div className="stack">
     <ExperimentalResearch state={state}/>
+    <ResearchPilot />
     <h2 className="evidence-section-title">Preserved V1 historical and validation evidence</h2>
     <div className="evidence-note"><FlaskConical size={20}/><p><strong>Frozen research evidence · {data.version}</strong><br/>Metrics below come from saved evaluation files. Replay samples illustrate decisions and do not estimate accuracy. Select the feature-disjoint test to exclude exact cleaned-feature overlap with the official training set.</p></div>
     <div className="lab-grid">
@@ -584,6 +585,118 @@ function Laboratory({state}: {state: State}) {
         <div className="table-wrap"><table><thead><tr><th>Partition</th><th>Raw Brier</th><th>Calibrated Brier</th></tr></thead><tbody>{(['official','strict'] as const).map(key => <tr key={key}><td>{key === 'strict' ? 'Feature-disjoint' : 'Official test'}</td><td>{card.calibration[key].raw_brier.toFixed(5)}</td><td>{card.calibration[key].isotonic_brier.toFixed(5)}</td></tr>)}</tbody></table></div></div>
       <ul className="steps">{card.limitations.map(text => <li key={text}>{text}</li>)}</ul>
     </Panel>}
+  </div>
+}
+
+type ResearchRate = { fpr: number | null; recall: number | null; unknown_recall?: number | null; unknown_support?: number }
+type ResearchPilotData = {
+  selected: string; budget: number; strict_test_rows: number; models: (ResearchRate & {name: string})[];
+  families: {family: string; count: number}[];
+  holdouts: {family: string; supervised: ResearchRate; hybrid: ResearchRate; anomaly: ResearchRate}[];
+  selective: {review_budget: number; coverage: number; selective_risk: number | null; recall: number; attack_alert_or_review: number}[];
+  reliability: Record<string, {brier: number; ece: number; bins: {mean: number; observed: number}[]}>;
+  replay: { decision: Decision; family: string; protocol: string; service: string; state: string;
+    known_probability: number; anomaly_percentile: number; entropy: number;
+    supervised_shap: {feature: string; value: number}[] }[];
+  drift: {window: string; warning: boolean; measures: Record<string, number>}[];
+}
+
+const researchNames: Record<string, string> = {
+  rf: 'Random Forest', rf_cost: 'Cost-sensitive forest', rf_without_ttl: 'Forest without TTL',
+  extra_trees: 'Extra Trees', xgb_standard: 'XGBoost', xgb_benign_cost: 'Cost-sensitive XGBoost',
+  lgbm_standard: 'LightGBM', lgbm_benign_cost: 'Cost-sensitive LightGBM',
+}
+const optionalRate = (value: number | null | undefined) => value == null ? '—' : percent(value)
+
+function ResearchPilot() {
+  const [report, setReport] = useState<ResearchPilotData | null>(null)
+  const [family, setFamily] = useState(0)
+  const [replay, setReplay] = useState(0)
+  const [revealed, setRevealed] = useState(false)
+  const [calibrator, setCalibrator] = useState('raw')
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    setError('')
+    api<ResearchPilotData | null>('/research', undefined, 'GET', controller.signal).then(value => {
+      if (!value) throw new Error('Saved uncertainty research evidence is unavailable.')
+      setReport(value)
+    }).catch(e => {if (!controller.signal.aborted) setError(e.message)})
+    return () => controller.abort()
+  }, [attempt])
+  if (!report) return <Panel title="Uncertainty-aware research evidence">{error ? <Failure message={error} retry={() => setAttempt(attempt + 1)}/> : <Loading label="Loading saved uncertainty research…"/>}</Panel>
+  const example = report.replay[replay]
+  const unknown = report.holdouts[family]
+  const calibration = report.reliability[calibrator]
+  const warnings = report.drift.filter(row => row.warning)
+  return <div className="stack">
+    <div className="evidence-note"><FlaskConical size={20}/><p><strong>SEPARATE RESEARCH STUDY · HISTORICAL TEST RESULTS</strong><br/>The uncertainty-aware study uses its own grouped fitting, calibration and policy-selection protocol. These saved results and selected examples do not evaluate the frozen RF31 engine or change the running detector.</p></div>
+    <Panel title="Uncertainty-aware IDS pilot" detail={`${report.strict_test_rows.toLocaleString()} feature-disjoint UNSW-NB15 benchmark flows`}>
+      <p className="note">Calibrated alert policies were selected on grouped validation data. The rates below are from the historical test benchmark.</p>
+      <div className="table-wrap"><table><thead><tr><th>Model</th><th>Test recall</th><th>Test false-alarm rate</th></tr></thead>
+        <tbody>{report.models.map(row => <tr key={row.name}><td>{researchNames[row.name] ?? row.name}{row.name === report.selected ? ' · selected' : ''}</td>
+          <td>{optionalRate(row.recall)}</td><td>{optionalRate(row.fpr)}</td></tr>)}</tbody></table></div>
+      <p className="note">Each row uses the threshold with the lowest validation false-alarm rate at 95% or higher validation recall.</p>
+    </Panel>
+    <div className="lab-grid">
+      {example && <Panel title="Triage replay" detail="Selected examples from recorded benchmark flows scored by the research model">
+        <Badge decision={example.decision} />
+        <p>{example.protocol} · {example.service} · {example.state}</p>
+        <div className="mini-metrics">
+          <div><small>Attack probability</small><strong>{percent(example.known_probability)}</strong></div>
+          <div><small>Anomaly percentile</small><strong>{percent(example.anomaly_percentile)}</strong></div>
+          <div><small>Uncertainty</small><strong>{format(example.entropy)} bits</strong></div>
+        </div>
+        <div className="action-row wrap">
+          <button className="secondary" onClick={() => { setReplay((replay + 1) % report.replay.length); setRevealed(false) }}>Next flow</button>
+          {!revealed && <button className="secondary" onClick={() => setRevealed(true)}>Reveal benchmark label</button>}
+        </div>
+        {revealed && <p>Benchmark label <strong>{example.family}</strong></p>}
+        <details><summary>Supervised TreeSHAP contributions</summary>
+          <div className="table-wrap"><table><thead><tr><th>Feature</th><th>Contribution</th></tr></thead>
+            <tbody>{example.supervised_shap.map(row => <tr key={row.feature}><td>{row.feature}</td><td>{format(row.value)}</td></tr>)}</tbody>
+          </table></div>
+          <p className="note">These contributions explain the supervised model output before calibration.</p>
+        </details>
+      </Panel>}
+      <Panel title="Probability reliability" detail={`${researchNames[report.selected] ?? report.selected} · Official UNSW-NB15 test`}>
+        <label>Calibration<select value={calibrator} onChange={e => setCalibrator(e.target.value)}>
+          {Object.keys(report.reliability).map(name => <option value={name} key={name}>{name}</option>)}
+        </select></label>
+        <p className="note">Brier {format(calibration.brier)} · Calibration error {percent(calibration.ece)}</p>
+        <div className="chart"><ResponsiveContainer><LineChart data={calibration.bins}>
+          <CartesianGrid stroke={chartTheme.grid} /><XAxis type="number" dataKey="mean" domain={[0, 1]} tickFormatter={percent} />
+          <YAxis type="number" domain={[0, 1]} tickFormatter={percent} /><Tooltip contentStyle={tooltip} />
+          <Line dataKey="mean" name="Perfect calibration" stroke={chartTheme.axis} isAnimationActive={false} />
+          <Line dataKey="observed" name="Observed attack rate" stroke={chartTheme.teal} strokeWidth={2} isAnimationActive={false} />
+        </LineChart></ResponsiveContainer></div>
+      </Panel>
+    </div>
+    <div className="lab-grid">
+      {unknown && <Panel title="Unseen-family detection" detail={`Validation false-alarm budget ${percent(report.budget)}`}>
+        <label>Attack family<select value={family} onChange={e => setFamily(Number(e.target.value))}>
+          {report.holdouts.map((row, index) => <option key={row.family} value={index}>{row.family}</option>)}
+        </select></label>
+        <p>{unknown.supervised.unknown_support?.toLocaleString()} held-out test flows</p>
+        <div className="table-wrap"><table><thead><tr><th>Detector</th><th>Held-out recall</th><th>False-alarm rate</th></tr></thead>
+          <tbody>{(['supervised', 'anomaly', 'hybrid'] as const).map(name => <tr key={name}><td>{name}</td>
+            <td>{optionalRate(unknown[name].unknown_recall)}</td><td>{optionalRate(unknown[name].fpr)}</td></tr>)}</tbody>
+        </table></div>
+        <details><summary>Attack-family distribution on the feature-disjoint test</summary>
+          <div className="chart tall"><ResponsiveContainer><BarChart data={report.families} layout="vertical">
+            <XAxis type="number" /><YAxis type="category" dataKey="family" width={110} />
+            <Tooltip contentStyle={tooltip} /><Bar dataKey="count" name="Flows" fill={chartTheme.teal} isAnimationActive={false} />
+          </BarChart></ResponsiveContainer></div>
+        </details>
+      </Panel>}
+      <Panel title="Human review and drift" detail="Review cases remain in overall detection-rate denominators">
+        <div className="table-wrap"><table><thead><tr><th>Review budget</th><th>Test coverage</th><th>Selective risk</th></tr></thead>
+          <tbody>{report.selective.map(row => <tr key={row.review_budget}><td>{percent(row.review_budget)}</td>
+            <td>{percent(row.coverage)}</td><td>{optionalRate(row.selective_risk)}</td></tr>)}</tbody></table></div>
+        <p className="note">{warnings.length} of {report.drift.length} recorded drift checks triggered a distribution warning. The controlled-shift scenario is included when available.</p>
+      </Panel>
+    </div>
   </div>
 }
 
