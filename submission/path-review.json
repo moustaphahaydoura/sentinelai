@@ -1,0 +1,18 @@
+{
+  "review_date": "2026-12-08",
+  "scope": "All current tracked and non-ignored candidate files; binary artifacts included in token scan. Pattern scan is not a guarantee against all possible secrets.",
+  "files_scanned": 338,
+  "credential_findings": [],
+  "forbidden_file_findings": [],
+  "files_over_100_mb": [],
+  "local_path_reference_files": [
+    "reports/03_evaluation.html",
+    "reports/baseline-v1-2026-12-07/environment.json",
+    "reports/browser-e2e-2026-12-04/report.json",
+    "reports/experimental-integration-2026-12-07/offline-verification-log.txt",
+    "reports/experimental-v2-2026-12-07/selected_freeze.json",
+    "reports/final-selection-2026-12-07/candidate_freeze.json",
+    "reports/final-selection-2026-12-07/runtime_freeze.json"
+  ],
+  "path_review": "Generic historical Windows provenance paths are retained in immutable reports and model/source evidence; they are not runtime prerequisites. Portable current instructions use relative paths. No credential values are recorded here."
+}

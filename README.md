@@ -43,6 +43,70 @@ python3.12 -m venv .venv
 
 ## Console features
 
+### Controlled experimental engine
+
+**Original V1 remains the startup and Reset default.** The **Detection engine**
+selector adds **Optimized RF31 · experimental**, an offline integration of the
+frozen final-selection candidate. Stop an active/paused replay before changing
+the engine, mode or optional queues. Changing these settings starts a fresh run;
+stored incidents remain in history. **Return to V1** provides rollback when a
+replay is stopped. Reset restores V1, Balanced mode and disabled optional queues.
+
+RF31 uses the exact frozen preprocessing, 31 alert features, regularized
+200-tree forest and saved mode cutoffs. Selecting it initially chooses Low false
+alarms (RF cutoff **0.74225**). RF alone creates immediate attack alerts. Optional
+**RF score review** and **Service IF investigation** create separate, exclusive
+investigation cases; neither changes immediate false-alarm/miss counts. Both are
+disabled initially. Service IF ranks unusualness against frozen normal reference
+distributions, with service-specific contexts and global fallback. Its rank is
+not an attack probability. Service IF requires the original 40-feature union,
+including timing fields; alert-only inference needs 31 features.
+
+To demonstrate all channels, select RF31, Low false alarms, enable both queues,
+choose **Experimental queue walkthrough**, then start replay. Its six selected
+development/calibration examples deliberately include normal and attack cases in
+each channel. They illustrate correct and incorrect decisions; they do not
+estimate accuracy or establish independent validation. The original seven
+replay/challenge scenarios remain available. RF31 was trained with all families,
+so the V1 held-out-Fuzzers example is not an RF31 unseen-family test.
+
+Both available engines score identical replay flows in the same order and mode.
+Only the selected engine creates incidents. Each incident preserves its engine,
+version, thresholds, queue settings and feature evidence. SHAP uses that recorded
+RF even after switching engines. The experimental artifact has no normal
+percentile bands; V1 bands are not attached to its explanations. CSV/PDF exports
+and the local assistant retain this provenance.
+
+The AI Laboratory adds the actual saved grouped-development comparison,
+confusion matrices, conditional confidence intervals and an alert-budget explorer.
+These compare procedures refitted inside the study's folds, rather than directly
+evaluating final deployed weights. The explorer browses saved calibration-frozen
+points and never modifies replay thresholds. V1 historical-test results remain
+separately labelled. No optimized historical-test or independent-validation result
+is claimed, and no real network monitoring or protection is implemented.
+
+The exact frozen runtime bundle and original-wrapper parity export are now
+included through a two-file Git allowlist, together with all required manifests,
+metadata and runtime source. A fresh checkout needs no dataset, research cache,
+old virtual environment or separately copied model. The artifact hashes and
+relative package inventory are in [submission/runtime-manifest.json](submission/runtime-manifest.json).
+Integrity is checked before deserialization; recorded historical paths are resolved
+to the current checkout without changing frozen bytes. V1 remains the startup
+default. If experimental files are missing or invalid, its option is unavailable.
+The application does not import XGBoost or training modules.
+
+Use [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for portable installation, runtime
+verification, research dependencies, checkpoint archives and safe regeneration.
+Historical reports describe the files available at their original verification
+stage; the submission package supersedes their old manual-artifact-copy steps.
+
+See the [integration report](reports/experimental-integration-2026-12-07/REPORT.md)
+for changes, tests, screenshots and limitations, and the preserved
+[model-selection report](reports/final-selection-2026-12-07/REPORT.md) for the exact
+feature schema, parameters, thresholds and hashes.
+
+### Existing console workflows
+
 - **Command Center:** actual replay counters, cumulative decision chart, priority
   distribution, latest-event timeline and same-flow TTL/hybrid comparison.
 - **Network Map:** five synthetic campus devices, flow totals, unresolved incident
@@ -111,7 +175,7 @@ artifacts: use a separate checkout to experiment without replacing the release.
 ## Verify the application
 
 ```powershell
-.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m pytest -q tests/test_sentinel.py tests/test_workflows.py
 Push-Location frontend
 npm.cmd test
 npm.cmd run build
@@ -129,6 +193,28 @@ the two sample PDFs in `defense/backup/`. It adds demonstration incidents and en
 with a replay reset. It does not rewrite saved research evaluation results.
 Build before running API tests; avoid rebuilding `dist/` while serving it.
 
+The runtime checks above need only the application environment. The portable
+submission check does not fit models or require datasets:
+
+```powershell
+.venv\Scripts\python.exe tools/verify_submission.py --output runtime/submission-check.json
+```
+
+For the full research tests and parity against the original research wrapper,
+create a separate environment (Python 3.12):
+
+```powershell
+py -3.12 -m venv .venv-research
+.venv-research\Scripts\python.exe -m pip install -r requirements-lock.txt
+.venv-research\Scripts\python.exe -m pytest -q tests
+.venv-research\Scripts\python.exe tools/verify_submission.py --research-parity
+```
+
+On macOS/Linux use `python3.12` and `.venv-research/bin/python`. Historical
+phase-preservation auditors in the reports require their original checkpoint
+state; they are not the current submission verifier. See the portable guide
+before restoring checkpoints or intentionally regenerating research.
+
 See [audit, change inventory and test results](IMPROVEMENTS.md) for the completed
 improvement stages, security review and verification limits.
 
@@ -139,6 +225,13 @@ Existing endpoints remain compatible. `/api/incidents` still returns a list;
 Both accept `q`, `status`, `severity`, `decision`, `device`, `run`, `start`, `end`,
 `limit` (1–150) and nonnegative `offset`. CSV accepts the same filters and exports
 all matching rows. `start`/`end` require an ISO timestamp with timezone.
+
+`POST /api/replay` additionally accepts `engine` (`v1` or `experimental`),
+`review` and `service_investigation` (strict JSON booleans). Configure these when
+stopped or specify them with a new start. Changes during an active/paused replay
+return 409. `GET /api/evaluation/experimental` supplies the integrity-checked
+saved development comparison and fixed budget points. The existing
+`/api/evaluation` and `/api/model-card` retain their V1 research scope.
 
 `POST /api/incidents/{id}/notes` accepts `{"text":"Reviewed evidence"}` (2–1500
 characters). `POST`/`DELETE /api/incidents/{id}/quarantine` require the JSON boolean
