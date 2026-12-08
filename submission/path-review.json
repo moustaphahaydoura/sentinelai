@@ -1,7 +1,7 @@
 {
   "review_date": "2026-12-08",
-  "scope": "All current tracked and non-ignored candidate files; binary artifacts included in token scan. Pattern scan is not a guarantee against all possible secrets.",
-  "files_scanned": 338,
+  "scope": "All current tracked and non-ignored candidate files, including final verification documents; binary artifacts included in token scan. Pattern scan is not a guarantee against all possible secrets.",
+  "files_scanned": 341,
   "credential_findings": [],
   "forbidden_file_findings": [],
   "files_over_100_mb": [],
@@ -14,5 +14,5 @@
     "reports/final-selection-2026-12-07/candidate_freeze.json",
     "reports/final-selection-2026-12-07/runtime_freeze.json"
   ],
-  "path_review": "Generic historical Windows provenance paths are retained in immutable reports and model/source evidence; they are not runtime prerequisites. Portable current instructions use relative paths. No credential values are recorded here."
+  "path_review": "Generic historical provenance paths in these seven preserved report files were reviewed. They describe Windows generic User and generated notebook environments, not credentials. Immutable freezes retain their exact bytes. Current portable instructions and verification results contain no local absolute user paths."
 }

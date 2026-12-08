@@ -27,8 +27,15 @@ are excluded. Original models and research evidence are preserved.
 
 - Existing integration evidence: 117 backend/research tests, 14 frontend tests,
   production build, browser workflows on all five pages and inference parity.
-- Isolated committed-checkout installation and package verification: results to
-  be recorded in `submission/VERIFICATION.md` before submission.
+- Isolated Windows checkout at `d06fda0`: fresh launcher setup, both engines,
+  identical frontend rebuild, 45 packaged hashes, 23 integration tests and 14
+  frontend tests passed. Both Python dependency checks passed.
+- Offline startup/inference checks recorded zero external connection attempts;
+  all 12 mode/queue configurations passed frozen research-wrapper parity. The
+  six-flow queue walkthrough produced 2 alerts, 2 reviews and 2 investigations.
+- Details and limitations: `submission/VERIFICATION.md` and
+  `submission/fresh-checkout.json`. No dataset or research checkpoint was copied
+  into the fresh checkout. Full historical suites were not unnecessarily repeated.
 
 ## Review and rollback
 
