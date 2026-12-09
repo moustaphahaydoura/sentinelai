@@ -1,0 +1,21 @@
+✔ network node dimensions survive fresh live snapshots and unrelated selection changes (3.418ms)
+✔ network resize updates only the affected dimensions and avoids feedback renders (0.5584ms)
+✔ incident filters omit empty values and encode special characters safely (2.3014ms)
+✔ exact last page and empty pagination have accurate counts (0.5809ms)
+✔ incident links survive reload and reject invalid routes and identifiers (3.2387ms)
+✔ AI explanations distinguish supervised, anomaly and review evidence (0.8604ms)
+✔ display formatting keeps incident identity and detector labels distinct (78.5742ms)
+✔ API read uses same-origin credentials and supports cancellation (84.5951ms)
+✔ API mutations send an explicit JSON body and HTTP verb (1.3302ms)
+✔ API validation details become useful errors (2.2216ms)
+✔ API handles text errors and storage failures (1.6769ms)
+✔ API reports lost local connectivity without exposing a browser TypeError (0.5722ms)
+✔ API respects a cancelled view request (0.7797ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 581.3143

@@ -1,0 +1,11 @@
+{
+  "rows": 128,
+  "modes": [
+    "low",
+    "balanced",
+    "maximum"
+  ],
+  "alert_roundtrip_exact": true,
+  "exclusive_channels": true,
+  "missing_fields_zero_filled": false
+}

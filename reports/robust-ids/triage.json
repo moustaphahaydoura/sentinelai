@@ -1,0 +1,214 @@
+{
+  "model": "lgbm_standard",
+  "calibrator": "isotonic",
+  "alerts_at_replay_threshold": {
+    "n": 82332,
+    "tp": 39930,
+    "fp": 1671,
+    "tn": 35329,
+    "fn": 5402,
+    "recall": 0.880834730433248,
+    "fpr": 0.045162162162162164,
+    "precision": 0.9598326963294151,
+    "f1": 0.9186384917120081,
+    "abstention": 0.0,
+    "coverage": 1.0,
+    "selective_risk": 0.08590827381819949,
+    "reviewed_attacks": 0,
+    "reviewed_benign": 0,
+    "attack_alert_or_review": 0.880834730433248,
+    "prevalence_projection": {
+      "0.001": {
+        "false_alarms_per_10000": 451.17,
+        "precision": 0.019149482483149734
+      },
+      "0.01": {
+        "false_alarms_per_10000": 447.1054054054054,
+        "precision": 0.16458390035801723
+      },
+      "0.05": {
+        "false_alarms_per_10000": 429.0405405405406,
+        "precision": 0.5065424815857968
+      }
+    }
+  },
+  "replay": [
+    {
+      "decision": "normal",
+      "family": "Normal",
+      "truth": 0,
+      "protocol": "udp",
+      "service": "none",
+      "state": "int",
+      "known_probability": 0.8688524590163934,
+      "anomaly_percentile": 0.8669540229885058,
+      "entropy": 0.560576942614533,
+      "supervised_shap": [
+        {
+          "feature": "sttl",
+          "value": 4.001487099142514
+        },
+        {
+          "feature": "ct_state_ttl",
+          "value": 0.5949472895654014
+        },
+        {
+          "feature": "sloss",
+          "value": 0.44916243163591923
+        },
+        {
+          "feature": "ct_srv_dst",
+          "value": -0.438003524862708
+        },
+        {
+          "feature": "ct_dst_sport_ltm",
+          "value": -0.3340685517873283
+        }
+      ]
+    },
+    {
+      "decision": "known",
+      "family": "Reconnaissance",
+      "truth": 1,
+      "protocol": "ospf",
+      "service": "none",
+      "state": "int",
+      "known_probability": 0.9994422755158952,
+      "anomaly_percentile": 0.9182471264367816,
+      "entropy": 0.006832377259213278,
+      "supervised_shap": [
+        {
+          "feature": "sttl",
+          "value": 4.646099921719952
+        },
+        {
+          "feature": "proto",
+          "value": 1.6349043519541606
+        },
+        {
+          "feature": "ct_srv_dst",
+          "value": 0.6212611017072984
+        },
+        {
+          "feature": "ct_state_ttl",
+          "value": 0.5376653466378803
+        },
+        {
+          "feature": "tcprtt",
+          "value": 0.330985292511177
+        }
+      ]
+    },
+    {
+      "decision": "anomaly",
+      "family": "Fuzzers",
+      "truth": 1,
+      "protocol": "udp",
+      "service": "none",
+      "state": "int",
+      "known_probability": 0.039603960396039604,
+      "anomaly_percentile": 0.9939655172413793,
+      "entropy": 0.24047340659188007,
+      "supervised_shap": [
+        {
+          "feature": "sttl",
+          "value": 3.740435285888317
+        },
+        {
+          "feature": "ct_srv_src",
+          "value": -1.5441522833289552
+        },
+        {
+          "feature": "ct_dst_src_ltm",
+          "value": -1.3158312640226613
+        },
+        {
+          "feature": "ct_srv_dst",
+          "value": -0.8092120647190479
+        },
+        {
+          "feature": "smean",
+          "value": -0.5791708408421694
+        }
+      ]
+    },
+    {
+      "decision": "review",
+      "family": "Exploits",
+      "truth": 1,
+      "protocol": "tcp",
+      "service": "http",
+      "state": "fin",
+      "known_probability": 0.6123188405797102,
+      "anomaly_percentile": 0.8076149425287357,
+      "entropy": 0.9632868036020391,
+      "supervised_shap": [
+        {
+          "feature": "sttl",
+          "value": 3.6079855751434704
+        },
+        {
+          "feature": "sbytes",
+          "value": -0.5543831539665202
+        },
+        {
+          "feature": "ct_srv_dst",
+          "value": -0.5178517605665616
+        },
+        {
+          "feature": "dmean",
+          "value": -0.4711100250802024
+        },
+        {
+          "feature": "dbytes",
+          "value": -0.3911372346616435
+        }
+      ]
+    },
+    {
+      "decision": "known",
+      "family": "Normal",
+      "truth": 0,
+      "protocol": "udp",
+      "service": "none",
+      "state": "int",
+      "known_probability": 0.957983193277311,
+      "anomaly_percentile": 0.9015804597701149,
+      "entropy": 0.2514639642388899,
+      "supervised_shap": [
+        {
+          "feature": "sttl",
+          "value": 4.2690793854720175
+        },
+        {
+          "feature": "ct_state_ttl",
+          "value": 0.5998878862131262
+        },
+        {
+          "feature": "ct_srv_dst",
+          "value": 0.5857992304900566
+        },
+        {
+          "feature": "smean",
+          "value": -0.3627370407367075
+        },
+        {
+          "feature": "dbytes",
+          "value": -0.2790592381313452
+        }
+      ]
+    }
+  ],
+  "controlled_shift": {
+    "window": "Benign INT stress window",
+    "n": 4485,
+    "warning": true,
+    "measures": {
+      "sttl": 4.414938362933212,
+      "sbytes": 3.3867930693764694,
+      "rate": 6.391557465898297,
+      "attack_probability": 1.722175551269445
+    },
+    "measured_fpr": 0.12196209587513936
+  }
+}

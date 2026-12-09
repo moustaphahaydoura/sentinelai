@@ -1,0 +1,176 @@
+{
+  "date": "2026-12-09",
+  "parents": {
+    "application": "8c3f267",
+    "research": "d36691b"
+  },
+  "backend": {
+    "passed": 137,
+    "failed": 0,
+    "skipped": 0,
+    "warnings": 15,
+    "seconds": 303.081
+  },
+  "frontend": {
+    "passed": 15,
+    "failed": 0,
+    "build": "TypeScript and Vite passed",
+    "entry": "index-D_eQimz9.js"
+  },
+  "browser": {
+    "pages": [
+      "Command Center",
+      "Network Map",
+      "Threat Investigation",
+      "AI Laboratory",
+      "Reports & History"
+    ],
+    "interactive_checks": [
+      "research shortcut opens Laboratory",
+      "both RF31 and uncertainty research panels coexist",
+      "research mode, calibration, Fuzzers selection, saved next-flow/reveal/TreeSHAP controls",
+      "research controls leave V1 active",
+      "RF31 selection with both optional queues",
+      "six-flow replay produces 2 alerts, 2 reviews and 2 investigations",
+      "incident link survives reload",
+      "recorded RF31 model version and SHAP match incident",
+      "analyst note and acknowledgement persist",
+      "simulated quarantine visible on Library map device",
+      "five network nodes have stable nonzero dimensions",
+      "simulated quarantine release persists",
+      "offline assistant cites incident model and SHAP evidence",
+      "history exact-ID search and priority filters including empty state",
+      "filtered CSV link includes the displayed filters",
+      "rollback to V1 retains historical RF31 explanation",
+      "demo walkthrough opens",
+      "Reset restores V1, Balanced and speed 1"
+    ],
+    "console_errors": [],
+    "download_capture": "Browser download-event capture stalled and reset its automation session; no successful browser PDF-download assertion is claimed. Actual running-server PDF and filtered CSV responses were then independently verified below."
+  },
+  "http_exports": {
+    "/api/incidents/1/report.pdf": {
+      "status": 200,
+      "content_type": "application/pdf",
+      "disposition": "attachment; filename=\"sentinel-SA-00001.pdf\"",
+      "bytes": 2996
+    },
+    "/api/incidents.csv?q=SA-00001&severity=High": {
+      "status": 200,
+      "content_type": "text/csv; charset=utf-8",
+      "disposition": "attachment; filename=\"sentinel-incidents.csv\"",
+      "bytes": 693,
+      "rows": 1
+    }
+  },
+  "offline_runtime": {
+    "packaged_files_verified": 48,
+    "no_training_or_threshold_tuning": true,
+    "v1_default": true,
+    "rf31_available": true,
+    "raw_datasets_required": false,
+    "mode_queue_configurations": [
+      {
+        "mode": "low",
+        "review": false,
+        "service_investigation": false,
+        "rows": 6
+      },
+      {
+        "mode": "low",
+        "review": true,
+        "service_investigation": false,
+        "rows": 6
+      },
+      {
+        "mode": "low",
+        "review": false,
+        "service_investigation": true,
+        "rows": 6
+      },
+      {
+        "mode": "low",
+        "review": true,
+        "service_investigation": true,
+        "rows": 6
+      },
+      {
+        "mode": "balanced",
+        "review": false,
+        "service_investigation": false,
+        "rows": 6
+      },
+      {
+        "mode": "balanced",
+        "review": true,
+        "service_investigation": false,
+        "rows": 6
+      },
+      {
+        "mode": "balanced",
+        "review": false,
+        "service_investigation": true,
+        "rows": 6
+      },
+      {
+        "mode": "balanced",
+        "review": true,
+        "service_investigation": true,
+        "rows": 6
+      },
+      {
+        "mode": "maximum",
+        "review": false,
+        "service_investigation": false,
+        "rows": 6
+      },
+      {
+        "mode": "maximum",
+        "review": true,
+        "service_investigation": false,
+        "rows": 6
+      },
+      {
+        "mode": "maximum",
+        "review": false,
+        "service_investigation": true,
+        "rows": 6
+      },
+      {
+        "mode": "maximum",
+        "review": true,
+        "service_investigation": true,
+        "rows": 6
+      }
+    ],
+    "queue_walkthrough": {
+      "flows": 6,
+      "immediate_alerts": 2,
+      "review_cases": 2,
+      "anomalies": 2
+    },
+    "shap_additivity_passed": true,
+    "research_parent_parity": false,
+    "uncertainty_pilot_available": true,
+    "pilot_selected_model": "lgbm_standard",
+    "pilot_family_exclusions": 9,
+    "runtime_fingerprint": "e7b2a0b7dfa9dec4fe12d5c14ede2b1aa2e3ca96a4f17b9efe9b4efc04a8355e",
+    "artifact_sha256": "295bb0f359967cae14cc87ed785a2e2230cb2966a920345372181ff0f830e5c8",
+    "packages": {
+      "numpy": "1.26.4",
+      "pandas": "2.2.3",
+      "scikit-learn": "1.6.1",
+      "shap": "0.47.2",
+      "joblib": "1.4.2"
+    },
+    "external_network_attempts": []
+  },
+  "preservation": {
+    "protected_files_checked": 298,
+    "changed": [],
+    "ours_parent": "8c3f267",
+    "teammate_parent": "d36691b",
+    "generated_frontend_outputs_regenerated": true
+  },
+  "scope": "Local integration only; no training, model selection, threshold retuning or evaluation experiments rerun."
+}

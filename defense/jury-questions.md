@@ -74,3 +74,7 @@
 58. **What survives Reset?** The current session and dashboard counters reset. Stored SQLite incidents and timelines remain available.
 59. **Why omit live PCAP?** The model expects custom benchmark feature definitions. An equivalent extractor or compatible model would have to be validated.
 60. **What would you validate next?** Time- and site-separated performance, local score calibration, false-alert budgets, and analyst decision quality.
+61. **Is Critical a new model prediction?** No. It is an analyst triage policy for a flow that crossed both existing alert thresholds. Severity uses no ground-truth labels and changes no detection metrics.
+62. **What does quarantine release do?** It removes the local run/device marker and records a release event across affected incident timelines. Inference continues throughout, with no packet blocking.
+63. **Why can the map become less severe after resolution?** It displays the highest priority among unresolved device incidents. Its flow and detection totals still describe all observations in that run.
+64. **Were accuracy or performance results improved?** The improvement pass preserves model artifacts, thresholds and saved evaluation. It improves reliability, evidence presentation and workflow. New application checks are separate from research metrics.

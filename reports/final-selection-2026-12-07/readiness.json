@@ -1,0 +1,64 @@
+{
+  "architecture": "rf_feature_selected",
+  "controlled_offline_experimental_integration_ready": true,
+  "production_or_live_network_ready": false,
+  "independent_validation_performed": false,
+  "primary_gates_passed": true,
+  "projection_sensitivity_direction_and_FPR_passed": true,
+  "projection_supported_family_gate_passed": true,
+  "projection_family_deltas": [
+    {
+      "family": "Analysis",
+      "delta": 0.00941028858218318,
+      "support": 1594
+    },
+    {
+      "family": "Backdoor",
+      "delta": 0.005211726384364845,
+      "support": 1535
+    },
+    {
+      "family": "DoS",
+      "delta": 0.004466631634261531,
+      "support": 3806
+    },
+    {
+      "family": "Exploits",
+      "delta": 0.00428341060270121,
+      "support": 19844
+    },
+    {
+      "family": "Fuzzers",
+      "delta": 0.045944272445820444,
+      "support": 16150
+    },
+    {
+      "family": "Generic",
+      "delta": -0.00023917723032762517,
+      "support": 4181
+    },
+    {
+      "family": "Reconnaissance",
+      "delta": 0.0017282637596384154,
+      "support": 7522
+    },
+    {
+      "family": "Shellcode",
+      "delta": 0.01466544454628782,
+      "support": 1091
+    },
+    {
+      "family": "Worms",
+      "delta": 0.007874015748031593,
+      "support": 127
+    }
+  ],
+  "runtime_without_XGBoost_passed": true,
+  "regression": {
+    "tests": 94,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "conditions": "Explicit experimental mode, frozen artifact/schema, benchmark-only claims, optional queues disabled by default, no automatic response. Website adapter/UX still requires a separate authorized integration task."
+}
