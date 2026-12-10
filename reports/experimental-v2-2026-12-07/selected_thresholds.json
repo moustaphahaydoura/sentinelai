@@ -1,0 +1,56 @@
+{
+  "maximum": {
+    "family": "conditional",
+    "attack": 0.2128178242604433,
+    "anomaly": 2.0,
+    "floor": 0.1,
+    "review": 0.1328178242604433,
+    "queue": 0.5497547136323356,
+    "score_space": "RF_score",
+    "tuning": {
+      "kind": "budget",
+      "target": 0.18,
+      "fp": 1842,
+      "tp": 11362,
+      "normal": 10242,
+      "attacks": 11383,
+      "policies_searched": 360624
+    }
+  },
+  "balanced": {
+    "family": "conditional",
+    "attack": 0.4990556784287376,
+    "anomaly": 0.6627826818494936,
+    "floor": 0.25,
+    "review": 0.4190556784287376,
+    "queue": 0.618269233103821,
+    "score_space": "RF_score",
+    "tuning": {
+      "kind": "f1",
+      "target": null,
+      "fp": 913,
+      "tp": 10912,
+      "normal": 10242,
+      "attacks": 11383,
+      "policies_searched": 360624
+    }
+  },
+  "low": {
+    "family": "conditional",
+    "attack": 0.7570636866839255,
+    "anomaly": 0.618269233103821,
+    "floor": 0.6,
+    "review": 0.6770636866839256,
+    "queue": 0.6518157737696748,
+    "score_space": "RF_score",
+    "tuning": {
+      "kind": "budget",
+      "target": 0.025,
+      "fp": 256,
+      "tp": 9677,
+      "normal": 10242,
+      "attacks": 11383,
+      "policies_searched": 360624
+    }
+  }
+}

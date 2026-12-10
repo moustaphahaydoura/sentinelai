@@ -1,0 +1,113 @@
+{
+  "id": "final-selection-2026-12-07",
+  "baseline_protocol_fingerprint": "faf0e71d012f579436114108abe17a96387a4e6112cc0e899904329fb96bc8d3",
+  "training_sha256": "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa",
+  "split_semantic_sha256": "7a43641f3dc672968b1f923b40b5fe9d9d2ec1e16a315cd820472cf59b274e33",
+  "seeds": [
+    42,
+    1729,
+    2026
+  ],
+  "seed_scope": "Estimator RF/IF seeds only; original five outer and three inner group memberships stay fixed to isolate estimator randomness. These are not independent new split populations.",
+  "candidate_grid": [
+    {
+      "id": "all__rf_v1",
+      "subset": "all",
+      "params": {
+        "id": "rf_v1",
+        "type": "rf",
+        "n_estimators": 200,
+        "max_depth": 20
+      }
+    },
+    {
+      "id": "all__rf_leaf2",
+      "subset": "all",
+      "params": {
+        "id": "rf_leaf2",
+        "type": "rf",
+        "n_estimators": 200,
+        "max_depth": 20,
+        "min_samples_leaf": 2,
+        "max_features": 0.5,
+        "max_samples": 0.85
+      }
+    },
+    {
+      "id": "drop_timing__rf_v1",
+      "subset": "drop_timing",
+      "params": {
+        "id": "rf_v1",
+        "type": "rf",
+        "n_estimators": 200,
+        "max_depth": 20
+      }
+    },
+    {
+      "id": "drop_timing__rf_leaf2",
+      "subset": "drop_timing",
+      "params": {
+        "id": "rf_leaf2",
+        "type": "rf",
+        "n_estimators": 200,
+        "max_depth": 20,
+        "min_samples_leaf": 2,
+        "max_features": 0.5,
+        "max_samples": 0.85
+      }
+    }
+  ],
+  "outer": "Original fixed five grouped fit/tune/evaluation roles, unchanged",
+  "inner": "Original targeted-optimization three grouped fitting/calibration/validation roles inside each outer fit; choose RF features/params only from inner validation at <=3% FPR, cutoffs only inner calibration at 2.5% FPR. Ties lower FPR, fewer features, grid order.",
+  "comparators": [
+    "rf_original",
+    "rf_retuned",
+    "v1_hybrid",
+    "v2_conditional",
+    "rf_no_timing",
+    "rf_feature_selected"
+  ],
+  "rf_no_timing": "RF parameters selected within drop_timing only",
+  "rf_feature_selected": "Features AND RF parameters jointly selected inside each fitting role from four registered choices",
+  "thresholds": "Low calibration FPR2.5%, Balanced calibration F1, Maximum calibration FPR18%, fixed V2 rate ladders; original RF/V1 unchanged pick_modes",
+  "matched": "Interpolation of tuning-frozen policies, expected randomized-mixture diagnostics only; not deployable exact-rate thresholds",
+  "queue": {
+    "methods": [
+      "global_if",
+      "service_if",
+      "rf_review"
+    ],
+    "normal_budgets": [
+      0.001,
+      0.0025,
+      0.005,
+      0.01
+    ],
+    "primary_normal_budget": 0.005,
+    "case_budget": 0.005,
+    "calibration": "Normal-budget cutoffs use only eligible nonalert normal tuning scores, denominator all tuning normals. Case-budget cutoffs use eligible nonalert tuning scores without attack labels, denominator all tuning flows. Ties never exceed calibration quota.",
+    "service_IF": {
+      "id": "service_if",
+      "features": "behavior",
+      "n_estimators": 200,
+      "max_samples": 512,
+      "context": "service"
+    },
+    "contexts_min_normal_fit": 400,
+    "max_contexts": 8,
+    "min_normal_reference": 100,
+    "defaults": "No automatic response. RF review and service IF investigation are optional; final service IF default disabled. Compare IF against RF review at matched normal and case budgets before recommending its use."
+  },
+  "architecture_selection": "Among rf_feature_selected, rf_no_timing, rf_retuned and v2_conditional, require Low FPR<=3% in every seed, mean Low recall >= retuned RF, per-family mean recall drop <=2pp for support>=100. Rank feasible by mean Low recall then mean FPR then RF feature-selected/no-timing/retuned/V2 complexity. If none feasible freeze retuned RF as a failed-research fallback.",
+  "uncertainty": "200 paired group-and-estimator-seed bootstrap replicates of fixed OOF predictions; groups resampled jointly across seeds, not 3N independent records. Report all fold/seed metrics; no full retraining/selection uncertainty or fresh confirmation claim.",
+  "projection_sensitivity": "Separate seed42 five-fold protocol using retained31-input groups for ALL candidate/comparator fits, with the same grouped fit/tune/inner methods. Refit all comparators, no canonical score-cache reuse. Do not pool with fixed-fold primary results. This checks reduced-input overlap without changing prior results.",
+  "final_fit": "Original final fit86115/tune21625 roles. Joint feature/parameter choice from grouped inner CV within final fit only; thresholds/queues calibrated on final tune only. Freeze before any future independent evaluation. No historical evaluation in this run.",
+  "independent_gate": "Inventory local data and primary public sources. No independent validation claim without compatible schema/extraction and independent provenance. Missing features cannot be filled with zero as validation.",
+  "sources": {
+    "final_selection.py": "da1c7cf7dae9be4ef6b32ff34ebc1573efd3dab36cf08fd9810fe58716fde577",
+    "final_core.py": "ded8f2ce0560dd264440bbedf334e9f47dfb515fc810540d37dff748bfdd7090",
+    "final_model.py": "cf5007a70906e51c09104035f36db7de8acc015f060805650360553f7da62112"
+  },
+  "recipe_hash": "68007b992a0f99fa9d0f6b2138bc39bf05c744f0c3d096ab66a253d36aa88f20",
+  "registered_utc": "2026-12-07T13:29:11.864454+00:00"
+}

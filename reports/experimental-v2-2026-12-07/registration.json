@@ -1,0 +1,102 @@
+{
+  "id": "sentinel-v2-fusion-20261207",
+  "baseline_protocol_fingerprint": "faf0e71d012f579436114108abe17a96387a4e6112cc0e899904329fb96bc8d3",
+  "split_semantic_sha256": "7a43641f3dc672968b1f923b40b5fe9d9d2ec1e16a315cd820472cf59b274e33",
+  "data_sha256": {
+    "training": "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa",
+    "testing": "734fe6642edf758f7c94d7d9149426b49d202fe8e7bf0bef47392489c3c0a559"
+  },
+  "core_source_sha256": {
+    "research\\v2_policy.py": "32e135d3aa08e29f1dee48e026af8d416fc48cd9633da79a0e7bb9152a2eb107",
+    "research\\v2_training.py": "eff3b7fca7686c51c02e782645ef332ab0848e1ab0d3e5ae989dd620f7c06bcf"
+  },
+  "families": [
+    "rf_original",
+    "v1_original",
+    "rf_retuned",
+    "joint_or",
+    "conditional",
+    "separate_anomaly",
+    "learned_fusion"
+  ],
+  "base_models": "Unchanged v1 RF200/depth20 and normal-only IF120/max_samples512; seed42",
+  "meta_crossfit": {
+    "method": "GroupKFold",
+    "folds": 3,
+    "scope": "Only each outer fitting role; fit both preprocessors anew inside each base cross-fit"
+  },
+  "meta_model": {
+    "type": "StandardScaler + LogisticRegression",
+    "C": 1.0,
+    "max_iter": 2000,
+    "random_state": 42,
+    "features": [
+      "logit(clipped RF score)",
+      "IF novelty",
+      "interaction"
+    ],
+    "RF_clip": 1e-06,
+    "calibrated_probability_claim": false
+  },
+  "threshold_search": {
+    "RF": "all distinct tuning scores plus boundary/gate constants",
+    "IF_normal_quantiles": [
+      0.9,
+      0.95,
+      0.98,
+      0.99,
+      0.995,
+      0.999,
+      1.0
+    ],
+    "gate_RF_floors": [
+      0.0,
+      0.1,
+      0.25,
+      0.4,
+      0.6
+    ],
+    "IF_off_threshold": 2.0
+  },
+  "low_calibration_fpr": 0.025,
+  "primary_outer_fpr_limit": 0.03,
+  "safety_margin": "0.5 percentage points preregistered before V2 results; applied equally to all retuned candidates",
+  "selection": "Highest pooled outer Low recall among feasible new families (FPR<=3%); ties lower FPR, then separate/joint/conditional/learned complexity. Also report strongest RF-only comparator. If none feasible, freeze lowest-FPR exploratory candidate and report primary failure.",
+  "matched_budget_ladder": [
+    0.0,
+    0.001,
+    0.005,
+    0.01,
+    0.02,
+    0.025,
+    0.03,
+    0.05,
+    0.075,
+    0.1,
+    0.15,
+    0.18,
+    0.25,
+    0.5,
+    1.0
+  ],
+  "matched_recall_ladder": [
+    0.8,
+    0.9,
+    0.95,
+    0.98,
+    0.99,
+    1.0
+  ],
+  "matched_comparison": "Inner-reference-calibrated points report actual outer rates. Exact matched-rate diagnostics interpolate frozen-policy frontiers (expected randomized mixtures), not test-tuned thresholds or measured integer confusions.",
+  "channels": "Immediate alerts define headline TP/FP/FN. Anomaly investigation and RF/fusion review are disjoint separate queues; their attacks do not erase immediate misses.",
+  "historical_gate": "Select architecture on grouped development only, fit final original-v1 fit/tune roles, freeze artifact/config/threshold/core hashes, then evaluate only selected family plus frozen RF/V1 baselines.",
+  "integration_research_checks": {
+    "global_recall_drop_limit_vs_RF_retuned": 0.005,
+    "family_recall_drop_limit": 0.02,
+    "family_min_support": 100,
+    "note": "Research recommendation checks, not approved operational safety guarantees."
+  },
+  "limitations": "Historically exposed benchmark, raw-feature grouping with known encoded collisions, known-family development, conditional post-selection uncertainty; no real-network or novel-family claim.",
+  "recipe_hash": "3e42991a25b06304e5078df709dd8bd9c4bfc13e683588819b455c857ae85101",
+  "registered_utc": "2026-12-07T11:13:07.919752+00:00"
+}

@@ -1,0 +1,21 @@
+{
+  "detector_metrics": 2432,
+  "inner_metrics": 252,
+  "queue_records": 4500,
+  "family_metrics": 720,
+  "nested_splits": 63,
+  "verifier_source_sha256": "92627f36c37fecb388f5cd123e376879290ad9fc73797b76de8e903b84bb921d",
+  "primary_estimator_seeds": [
+    42,
+    1729,
+    2026
+  ],
+  "projection_sensitivity_seed": 42,
+  "each_seed_outer_rows": 107740,
+  "protected_files_unchanged": 701,
+  "nested_feature_parameter_selection_verified": true,
+  "queue_calibration_quotas_verified": true,
+  "both_freezes_verified": true,
+  "historical_evaluations": 0,
+  "independent_validation_performed": false
+}

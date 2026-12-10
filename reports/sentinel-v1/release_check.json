@@ -1,0 +1,102 @@
+{
+  "checked_at_utc": "2026-11-28T00:40:38.354119+00:00",
+  "scope": "Local production build, real HTTP and WebSocket. Includes configured eight-times pacing and event delivery. Excludes browser rendering.",
+  "scenarios": {
+    "normal": {
+      "completed_flows": 24,
+      "first_stream_update_ms": 426.87,
+      "elapsed_ms": 3630.16,
+      "replay_flows_per_second": 6.61,
+      "suspicious": 5,
+      "anomalies": 1,
+      "comparison": {
+        "rule": {
+          "fp": 11,
+          "tn": 13
+        },
+        "hybrid": {
+          "fp": 4,
+          "tn": 20
+        }
+      }
+    },
+    "known": {
+      "completed_flows": 16,
+      "first_stream_update_ms": 395.9,
+      "elapsed_ms": 2828.44,
+      "replay_flows_per_second": 5.66,
+      "suspicious": 16,
+      "anomalies": 0,
+      "comparison": {
+        "rule": {
+          "tp": 16
+        },
+        "hybrid": {
+          "tp": 16
+        }
+      }
+    },
+    "unfamiliar": {
+      "completed_flows": 5,
+      "first_stream_update_ms": 251.32,
+      "elapsed_ms": 1076.39,
+      "replay_flows_per_second": 4.65,
+      "suspicious": 5,
+      "anomalies": 5,
+      "comparison": {
+        "rule": {
+          "tp": 5
+        },
+        "hybrid": {
+          "tp": 5
+        }
+      }
+    },
+    "mixed": {
+      "completed_flows": 60,
+      "first_stream_update_ms": 224.69,
+      "elapsed_ms": 11514.87,
+      "replay_flows_per_second": 5.21,
+      "suspicious": 25,
+      "anomalies": 0,
+      "comparison": {
+        "rule": {
+          "fp": 23,
+          "tn": 25,
+          "tp": 12
+        },
+        "hybrid": {
+          "tn": 38,
+          "tp": 12,
+          "fp": 10
+        }
+      }
+    },
+    "challenge-unfamiliar": {
+      "completed_flows": 1,
+      "first_stream_update_ms": 413.87,
+      "elapsed_ms": 413.88,
+      "replay_flows_per_second": 2.42,
+      "suspicious": 0,
+      "anomalies": 0,
+      "comparison": null,
+      "revealed": {
+        "label": 1,
+        "family": "Fuzzers",
+        "decision": "normal",
+        "incident": null
+      }
+    }
+  },
+  "verified": [
+    "production index",
+    "WebSocket replay",
+    "TreeSHAP consistency",
+    "held-out anomaly",
+    "incident transition",
+    "simulated quarantine",
+    "PDF export",
+    "jury challenge reveal",
+    "reset"
+  ]
+}

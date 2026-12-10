@@ -1,0 +1,20 @@
+[
+  {
+    "mode": "maximum",
+    "rescued_attacks": 30,
+    "added_false_positives": 2358,
+    "review_records": 1433
+  },
+  {
+    "mode": "balanced",
+    "rescued_attacks": 10,
+    "added_false_positives": 819,
+    "review_records": 2347
+  },
+  {
+    "mode": "low",
+    "rescued_attacks": 5,
+    "added_false_positives": 408,
+    "review_records": 2603
+  }
+]

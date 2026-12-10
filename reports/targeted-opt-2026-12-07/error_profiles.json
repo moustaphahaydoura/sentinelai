@@ -1,0 +1,171 @@
+{
+  "baseline_low": {
+    "n": 107740,
+    "tn": 50680,
+    "fp": 1210,
+    "fn": 8989,
+    "tp": 46861,
+    "accuracy": 0.9053369222201596,
+    "precision": 0.974828898920347,
+    "recall": 0.8390510295434199,
+    "f1": 0.9018581422426651,
+    "fpr": 0.02331855848911158,
+    "macro_f1": 0.9052178331217091,
+    "confusion_matrix": [
+      [
+        50680,
+        1210
+      ],
+      [
+        8989,
+        46861
+      ]
+    ]
+  },
+  "fuzzer_support": 16150,
+  "baseline_fuzzer_missed": 7748,
+  "fuzzer_rows_sharing_all40_inputs_with_normal": 228,
+  "ambiguity": [
+    {
+      "model": "rf_base",
+      "cell": "Fuzzer_FN",
+      "n": 7748,
+      "normal_dominated_TTL_context_rows": 0,
+      "normal_dominated_fraction": 0.0
+    },
+    {
+      "model": "rf_base",
+      "cell": "Fuzzer_TP",
+      "n": 8402,
+      "normal_dominated_TTL_context_rows": 0,
+      "normal_dominated_fraction": 0.0
+    },
+    {
+      "model": "rf_base",
+      "cell": "Normal_FP",
+      "n": 1210,
+      "normal_dominated_TTL_context_rows": 1,
+      "normal_dominated_fraction": 0.0008264462809917355
+    },
+    {
+      "model": "rf_base",
+      "cell": "Normal_TN",
+      "n": 50680,
+      "normal_dominated_TTL_context_rows": 41458,
+      "normal_dominated_fraction": 0.818034727703236
+    },
+    {
+      "model": "rf_optimized",
+      "cell": "Fuzzer_FN",
+      "n": 7556,
+      "normal_dominated_TTL_context_rows": 0,
+      "normal_dominated_fraction": 0.0
+    },
+    {
+      "model": "rf_optimized",
+      "cell": "Fuzzer_TP",
+      "n": 8594,
+      "normal_dominated_TTL_context_rows": 0,
+      "normal_dominated_fraction": 0.0
+    },
+    {
+      "model": "rf_optimized",
+      "cell": "Normal_FP",
+      "n": 1220,
+      "normal_dominated_TTL_context_rows": 2,
+      "normal_dominated_fraction": 0.001639344262295082
+    },
+    {
+      "model": "rf_optimized",
+      "cell": "Normal_TN",
+      "n": 50670,
+      "normal_dominated_TTL_context_rows": 41457,
+      "normal_dominated_fraction": 0.8181764357608052
+    },
+    {
+      "model": "xgb_optimized",
+      "cell": "Fuzzer_FN",
+      "n": 7899,
+      "normal_dominated_TTL_context_rows": 0,
+      "normal_dominated_fraction": 0.0
+    },
+    {
+      "model": "xgb_optimized",
+      "cell": "Fuzzer_TP",
+      "n": 8251,
+      "normal_dominated_TTL_context_rows": 0,
+      "normal_dominated_fraction": 0.0
+    },
+    {
+      "model": "xgb_optimized",
+      "cell": "Normal_FP",
+      "n": 1254,
+      "normal_dominated_TTL_context_rows": 2,
+      "normal_dominated_fraction": 0.001594896331738437
+    },
+    {
+      "model": "xgb_optimized",
+      "cell": "Normal_TN",
+      "n": 50636,
+      "normal_dominated_TTL_context_rows": 41457,
+      "normal_dominated_fraction": 0.8187258077257288
+    },
+    {
+      "model": "rf_drop_ttl",
+      "cell": "Fuzzer_FN",
+      "n": 7734,
+      "normal_dominated_TTL_context_rows": 0,
+      "normal_dominated_fraction": 0.0
+    },
+    {
+      "model": "rf_drop_ttl",
+      "cell": "Fuzzer_TP",
+      "n": 8416,
+      "normal_dominated_TTL_context_rows": 0,
+      "normal_dominated_fraction": 0.0
+    },
+    {
+      "model": "rf_drop_ttl",
+      "cell": "Normal_FP",
+      "n": 1213,
+      "normal_dominated_TTL_context_rows": 5,
+      "normal_dominated_fraction": 0.004122011541632316
+    },
+    {
+      "model": "rf_drop_ttl",
+      "cell": "Normal_TN",
+      "n": 50677,
+      "normal_dominated_TTL_context_rows": 41454,
+      "normal_dominated_fraction": 0.8180042228229769
+    },
+    {
+      "model": "rf_if_opt_cond",
+      "cell": "Fuzzer_FN",
+      "n": 7554,
+      "normal_dominated_TTL_context_rows": 0,
+      "normal_dominated_fraction": 0.0
+    },
+    {
+      "model": "rf_if_opt_cond",
+      "cell": "Fuzzer_TP",
+      "n": 8596,
+      "normal_dominated_TTL_context_rows": 0,
+      "normal_dominated_fraction": 0.0
+    },
+    {
+      "model": "rf_if_opt_cond",
+      "cell": "Normal_FP",
+      "n": 1230,
+      "normal_dominated_TTL_context_rows": 3,
+      "normal_dominated_fraction": 0.0024390243902439024
+    },
+    {
+      "model": "rf_if_opt_cond",
+      "cell": "Normal_TN",
+      "n": 50660,
+      "normal_dominated_TTL_context_rows": 41456,
+      "normal_dominated_fraction": 0.8183181997631267
+    }
+  ],
+  "scope": "Development OOF only. Quartiles and TTL/context normal-majority references use only the corresponding outer fitting rows. Context overlap is descriptive, not label leakage or proof that all features are identical."
+}

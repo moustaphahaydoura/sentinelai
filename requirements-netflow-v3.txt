@@ -1,2 +1,0 @@
--r requirements-runtime.txt
-pyarrow==19.0.1

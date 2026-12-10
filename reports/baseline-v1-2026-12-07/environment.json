@@ -1,0 +1,20 @@
+{
+  "started_utc": "2026-12-07T07:14:11.440078+00:00",
+  "python": "3.12.16",
+  "executable": "C:\\Users\\User\\Documents\\Codex\\2026-12-02\\you-are-a-senior-full-stack\\work\\sentinel-research-venv\\Scripts\\python.exe",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+  "logical_cpus": 8,
+  "packages": {
+    "numpy": "1.26.4",
+    "pandas": "2.2.3",
+    "scipy": "1.15.2",
+    "scikit-learn": "1.6.1",
+    "shap": "0.47.2",
+    "joblib": "1.4.2",
+    "xgboost": "2.1.4"
+  },
+  "requirements_sha256": "fd4c7536a4920cdfddefdc1c4d2daca568c49bca75f3c676c4833e89c67e593f",
+  "initial_git_status": " M IMPROVEMENTS.md\n M app/store.py\n M tests/test_workflows.py\n?? reports/baseline-v1-2026-12-07/\n?? reports/browser-e2e-2026-12-04/\n?? research/\n?? tests/test_baseline_protocol.py\n",
+  "scope": "Frozen scoring, separately fitted unchanged v1 replicas, grouped evaluation; no deployed model optimization"
+}

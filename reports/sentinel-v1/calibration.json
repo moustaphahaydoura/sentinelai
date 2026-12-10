@@ -1,0 +1,16 @@
+{
+  "method": "Isotonic regression fitted on grouped validation only",
+  "validation_rows": 21625,
+  "deployed": false,
+  "scope": "Calibration sensitivity analysis. Test labels are used only to compute Brier losses.",
+  "official": {
+    "rows": 82332,
+    "raw_brier": 0.07907013197378447,
+    "isotonic_brier": 0.08076655733215093
+  },
+  "strict": {
+    "rows": 73790,
+    "raw_brier": 0.08446434936279618,
+    "isotonic_brier": 0.08608540162443117
+  }
+}

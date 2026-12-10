@@ -1,7 +1,0 @@
-{
-  "filename": "SentinelAI-research-archive-2026-12-08.zip",
-  "sha256": "14e1753a3e0191b134890fb39f51ab94b4564bd3bdfe37fe922eb668b3cddfd4",
-  "bytes": 1339078373,
-  "files": 1245,
-  "scope": "Separate optional research checkpoint archive, excluded from Git; restores pre-packaging evidence bytes. No raw datasets or runtime history."
-}
