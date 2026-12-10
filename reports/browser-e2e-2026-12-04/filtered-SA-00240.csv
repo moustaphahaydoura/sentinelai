@@ -1,2 +1,0 @@
-id,at,source,scenario,device,decision,status,risk,severity,severity_reason,attack_score,anomaly_score,rule_flag,latency_ms,mode,model_profile,truth,family
-240,2026-12-04T12:47:41.564+00:00,UNSW-NB15 benchmark replay,Known benchmark attack,dns,known,Resolved,High,High,The supervised attack threshold was crossed. Validate against independent evidence.,0.9846369047619048,0.5861192095226427,True,193.6766,balanced,full,1,Generic

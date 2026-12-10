@@ -1,9 +1,0 @@
-{
-  "selection_scope": "training_only",
-  "test_used_for_selection": false,
-  "protocol_fingerprint": "faf0e71d012f579436114108abe17a96387a4e6112cc0e899904329fb96bc8d3",
-  "recipe_hash": "3e42991a25b06304e5078df709dd8bd9c4bfc13e683588819b455c857ae85101",
-  "selected_family": "conditional",
-  "primary_feasible": true,
-  "development_sha256": "5dda7c938ee756cd395193949f10a7fd9aebe90d69acc3e77d1eb3b8e2894869"
-}

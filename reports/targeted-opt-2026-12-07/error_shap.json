@@ -1,5 +1,0 @@
-{
-  "rows": 40,
-  "max_additivity_error": 9.103828801926284e-15,
-  "scope": "10 seeded outer-fold0 samples per error/control cell, unchanged RF. Signed group sums explain this model score, not causal attack evidence or a population estimate."
-}

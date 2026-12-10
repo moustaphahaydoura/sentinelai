@@ -1,8 +1,0 @@
-{
-  "selection_scope": "training_only",
-  "test_used_for_selection": false,
-  "protocol_fingerprint": "faf0e71d012f579436114108abe17a96387a4e6112cc0e899904329fb96bc8d3",
-  "architecture": "rf_feature_selected",
-  "development_sha256": "ef08ba3f5a625e35987391887761885d6ffdde0e84343abc0f351db363ef1ad4",
-  "recipe_hash": "68007b992a0f99fa9d0f6b2138bc39bf05c744f0c3d096ab66a253d36aa88f20"
-}
