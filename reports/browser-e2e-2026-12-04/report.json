@@ -465,7 +465,7 @@
       "status": "passed",
       "details": {
         "incident": 240,
-        "file": "C:/Users/User/Documents/Codex/2026-12-02/you-are-a-senior-full-stack/outputs/sentinelai-main/reports/browser-e2e-2026-12-04/incident-SA-00240.pdf"
+        "file": "reports/browser-e2e-2026-12-04/incident-SA-00240.pdf"
       }
     },
     {
@@ -2234,52 +2234,52 @@
   "artifacts": [
     {
       "kind": "screenshot",
-      "file": "C:/Users/User/Documents/Codex/2026-12-02/you-are-a-senior-full-stack/outputs/sentinelai-main/reports/browser-e2e-2026-12-04/quarantine-map.jpg"
+      "file": "reports/browser-e2e-2026-12-04/quarantine-map.jpg"
     },
     {
       "kind": "pdf",
-      "file": "C:/Users/User/Documents/Codex/2026-12-02/you-are-a-senior-full-stack/outputs/sentinelai-main/reports/browser-e2e-2026-12-04/incident-SA-00240.pdf",
+      "file": "reports/browser-e2e-2026-12-04/incident-SA-00240.pdf",
       "incident": 240
     },
     {
       "type": "screenshot",
-      "path": "C:/Users/User/Documents/Codex/2026-12-02/you-are-a-senior-full-stack/outputs/sentinelai-main/reports/browser-e2e-2026-12-04/laboratory-low-false-alarms.jpg"
+      "path": "reports/browser-e2e-2026-12-04/laboratory-low-false-alarms.jpg"
     },
     {
       "type": "csv",
-      "path": "C:/Users/User/Documents/Codex/2026-12-02/you-are-a-senior-full-stack/outputs/sentinelai-main/reports/browser-e2e-2026-12-04/filtered-SA-00240.csv",
+      "path": "reports/browser-e2e-2026-12-04/filtered-SA-00240.csv",
       "expectedRows": 1,
       "expectedId": 240
     },
     {
       "type": "csv",
-      "path": "C:/Users/User/Documents/Codex/2026-12-02/you-are-a-senior-full-stack/outputs/sentinelai-main/reports/browser-e2e-2026-12-04/current-replay-five-anomalies.csv",
+      "path": "reports/browser-e2e-2026-12-04/current-replay-five-anomalies.csv",
       "expectedRows": 5,
       "expectedDecision": "anomaly"
     },
     {
       "type": "csv",
-      "path": "C:/Users/User/Documents/Codex/2026-12-02/you-are-a-senior-full-stack/outputs/sentinelai-main/reports/browser-e2e-2026-12-04/all-history-271-incidents.csv",
+      "path": "reports/browser-e2e-2026-12-04/all-history-271-incidents.csv",
       "expectedRows": 271
     },
     {
       "type": "pdf",
-      "path": "C:/Users/User/Documents/Codex/2026-12-02/you-are-a-senior-full-stack/outputs/sentinelai-main/reports/browser-e2e-2026-12-04/history-incident-SA-00240.pdf",
+      "path": "reports/browser-e2e-2026-12-04/history-incident-SA-00240.pdf",
       "expectedId": 240
     },
     {
       "type": "csv",
-      "path": "C:/Users/User/Documents/Codex/2026-12-02/you-are-a-senior-full-stack/outputs/sentinelai-main/reports/browser-e2e-2026-12-04/fixed-device-name-search.csv",
+      "path": "reports/browser-e2e-2026-12-04/fixed-device-name-search.csv",
       "expectedRows": 82,
       "expectedDevice": "dns"
     },
     {
       "type": "screenshot",
-      "path": "C:/Users/User/Documents/Codex/2026-12-02/you-are-a-senior-full-stack/outputs/sentinelai-main/reports/browser-e2e-2026-12-04/history-search-fixed.jpg"
+      "path": "reports/browser-e2e-2026-12-04/history-search-fixed.jpg"
     },
     {
       "type": "screenshot",
-      "path": "C:/Users/User/Documents/Codex/2026-12-02/you-are-a-senior-full-stack/outputs/sentinelai-main/reports/browser-e2e-2026-12-04/command-center-final.jpg"
+      "path": "reports/browser-e2e-2026-12-04/command-center-final.jpg"
     }
   ],
   "browserLogs": [],
