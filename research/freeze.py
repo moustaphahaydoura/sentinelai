@@ -3,11 +3,25 @@ import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 
 def file_hash(path):
     return sha256(Path(path).read_bytes()).hexdigest()
+
+
+def resolve_snapshot_path(snapshot, filename, root=None):
+    """Resolve portable snapshot entries without allowing paths outside the checkout."""
+    if snapshot.get("path_format") != "repository-relative-v1":
+        return Path(filename)
+    root = (Path(root) if root is not None else Path(__file__).resolve().parents[1]).resolve()
+    name = filename.replace("\\", "/")
+    if Path(name).is_absolute() or PureWindowsPath(name).drive:
+        raise ValueError("Frozen path must be repository-relative")
+    path = (root / name).resolve()
+    if not path.is_relative_to(root):
+        raise ValueError("Frozen path escapes the repository")
+    return path
 
 
 def freeze_candidate(protocol, config, thresholds, selection, artifacts, output):
@@ -44,7 +58,7 @@ def freeze_candidate(protocol, config, thresholds, selection, artifacts, output)
 def verify_freeze(path):
     snapshot = json.loads(Path(path).read_text())
     for filename, expected in snapshot["files_sha256"].items():
-        if file_hash(filename) != expected:
+        if file_hash(resolve_snapshot_path(snapshot, filename)) != expected:
             raise ValueError(f"Frozen input changed: {filename}")
     calculated = sha256(json.dumps(snapshot["files_sha256"], sort_keys=True).encode()).hexdigest()
     if calculated != snapshot["candidate_fingerprint"]:

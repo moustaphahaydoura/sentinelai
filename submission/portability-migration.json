@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-14",
+  "original_commit": "b3d7ce80a9caf8bd5877e433e6dc67cf2b084658",
+  "scope": "Path portability, accurate dependency wording and current submission instructions. No retraining or new evaluation.",
+  "original_runtime_fingerprint": "e7b2a0b7dfa9dec4fe12d5c14ede2b1aa2e3ca96a4f17b9efe9b4efc04a8355e",
+  "portable_runtime_fingerprint": "d11769902208197c67c5faea5b0422f3575983395204708a749f5a6b7916ea19",
+  "files": {
+    "README.md": {
+      "before_sha256": "d18df36313157f7d8a999282ae3d4a7d265dabef73463b48c9c267fb35c4c695",
+      "after_sha256": "205c82aae7202416f232b9754479e90c8faf40ad85b16e1787bc1fc9d0ec9dbf"
+    },
+    "REPRODUCIBILITY.md": {
+      "before_sha256": "387f23a90864403a9e61cd21aa035ea9a5a07eac9bf1f9fd2b001667e67266fa",
+      "after_sha256": "b63dd413c23aa7afdd5d001ee3f154aa90ee6d5883db0df495a54b621a0fd798"
+    },
+    "app/detection.py": {
+      "before_sha256": "03001e59aab8f649147ece035469595294b23c9184aaeb618aebe3d52eaba103",
+      "after_sha256": "414664eaeb72a59113b4798337bbe3b25f4c698c494df1d917036129cabf909c"
+    },
+    "defense/build-deck.mjs": {
+      "before_sha256": "638b2fed8b1f65005730f3f4d7b69d8329dcbdf9e04762be3633269c591e85c9",
+      "after_sha256": "ab01f5279db9df42db45bc1c51280f3bf4d928f89ee875a47936c7ba7df4dd76"
+    },
+    "reports/03_evaluation.html": {
+      "before_sha256": "1a871752474e70a08c94f76f40dd3b1b08daaf067d866973f56213e85f96166e",
+      "after_sha256": "be62df463540ccb51f70ddd6ffa2b63b0780674d713710076a493e8a8242d6a0"
+    },
+    "reports/baseline-v1-2026-12-07/environment.json": {
+      "before_sha256": "74de0829edca099576f620da67014d523043f1d5927c992ee61a17833655e34d",
+      "after_sha256": "02bce508a973d7a71a5e265789ccadff0ed402fd62ecfe1228555ccc278272db"
+    },
+    "reports/browser-e2e-2026-12-04/report.json": {
+      "before_sha256": "dce6e763b9e871a3fd808263db4033143a1cf455c3297e0e15f83aaaf88de632",
+      "after_sha256": "8a296b5ef63295e6b012fa8a382a334f9b64ab1a649638f49a91d5a7dea24f6a"
+    },
+    "reports/experimental-integration-2026-12-07/offline-verification-log.txt": {
+      "before_sha256": "7bd846d394ac4268305aab1fb996ce062ce59d7c915c75cd2b2cde68c5cc53a5",
+      "after_sha256": "9f1fbde1807ff403db1c2cce317de7c95a2c212c01a28e47c4e077db0ccff0ff"
+    },
+    "reports/experimental-v2-2026-12-07/selected_freeze.json": {
+      "before_sha256": "1c80d380db1e7cf067aa6d2c24af0ccfd854ff836c1a1e12bc740efa68ddd4e6",
+      "after_sha256": "ec3e493650aa732fd8da25cf8c16d4a160fb50d82534e822080385892a19c5ab"
+    },
+    "reports/final-selection-2026-12-07/candidate_freeze.json": {
+      "before_sha256": "e3a6c4ccad1a4e7d3d78e99f9c7ad64e27a900672ce7e3479af5182f84c5148d",
+      "after_sha256": "b60183bfcb85f2e7730353ab403f731feb4113d399a9629b281b89dd7091f505"
+    },
+    "reports/final-selection-2026-12-07/runtime_freeze.json": {
+      "before_sha256": "270ffad912634db6d5ed597c953bf59220c846eaf42720a5c7d878b3867004a1",
+      "after_sha256": "f0bec5d8ed1ec1084b279980eb008be0eee14850bcc45516349bf630b6b550b9"
+    },
+    "research/final_runtime.py": {
+      "before_sha256": "bdb082f1e1e39ec383c6cab0d64679dfed22931ce479e81405b4dfe2138d745a",
+      "after_sha256": "0ecbbad4c58e0eb76ca5bb459769ac608f5ba095f7a201585259a9c431511b97"
+    },
+    "research/freeze.py": {
+      "before_sha256": "b3b252ce1f61ebd33dbb0e141896d95dd56d2c0a46259cbbec9d70a0474c9982",
+      "after_sha256": "44f8b6424a15cefb935fddf810b58cde2458c39882bb8ed784af5ce145a3dc5c"
+    },
+    "submission/README.md": {
+      "before_sha256": "0807027465add32a1f0938d61df53663af96267c91510f74b277df389ef0d6bb",
+      "after_sha256": "02f0575355f4a63232c180630ef01f470244bfaf0c635adacb8d46c8f2ad7984"
+    },
+    "submission/VERIFICATION.md": {
+      "before_sha256": "48a598ca566df50ddc42543ca1309a8172a26482788231ae91db88c8f74b00c5",
+      "after_sha256": "e82157b9834724df449c9fb606cf4d1a7deb1fa929aaae1595de35d923941b1c"
+    },
+    "submission/path-review.json": {
+      "before_sha256": "42daf133d481008140124c1e5544a5fe0672f1d42e5ef39a3c6e9a0fc5b2da5b",
+      "after_sha256": "270bb8a35cd621da49b6fbc116ff57436b2a139c0ce1cfdf924f703e1f339306"
+    },
+    "submission/runtime-manifest.json": {
+      "before_sha256": "85577f334ccee205dfcaa55f1b1d378f547d7006caf0170012c33a47e89d7892",
+      "after_sha256": "626bdfd1d355d3c412907e1a98bea8665434aa9110338634856d03e83c7dbcee"
+    },
+    "submission/PORTABILITY.md": {
+      "before_sha256": null,
+      "after_sha256": "9662b39a467d364a88c485ec716322a466b827fd7c466b55ca26e12d87f3a333"
+    },
+    "submission/final-fixes-verification.json": {
+      "before_sha256": null,
+      "after_sha256": "9624dc069f40579749e7715a94f1662ffe83dd985b200e96cbfed95acd833799"
+    },
+    "tests/test_portable_freeze.py": {
+      "before_sha256": null,
+      "after_sha256": "7e00357cf3fce53bec5f6f503a636d4b5701839b613514c5cb6b2b6784d0a8d8"
+    }
+  }
+}

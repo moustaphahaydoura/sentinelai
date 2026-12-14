@@ -9,13 +9,14 @@ import pandas as pd
 import shap
 
 from research.final_runtime import predict as frozen_predict
+from research.freeze import resolve_snapshot_path
 from src.evaluate import rule_baseline
 from src.sentinel import Engine, FEATURES, ROOT, aggregate_shap
 
 STUDY = ROOT / "reports/final-selection-2026-12-07"
 ARTIFACT = ROOT / "data/processed/final-selection-2026-12-07/final/runtime_bundle.joblib"
 VERSION = "sentinel-rf31-experimental-2026-12-07"
-FINGERPRINT = "e7b2a0b7dfa9dec4fe12d5c14ede2b1aa2e3ca96a4f17b9efe9b4efc04a8355e"
+FINGERPRINT = "d11769902208197c67c5faea5b0422f3575983395204708a749f5a6b7916ea19"
 
 
 def read(path):
@@ -23,7 +24,7 @@ def read(path):
 
 
 def verify_experimental(root=ROOT):
-    """Resolve a moved checkout without changing the original integrity record."""
+    """Verify the pinned portable snapshot before deserializing the model."""
     study = root / "reports/final-selection-2026-12-07"
     snapshot = read(study / "runtime_freeze.json")
     fingerprint = sha256(json.dumps(snapshot["files_sha256"], sort_keys=True).encode()).hexdigest()
@@ -32,10 +33,14 @@ def verify_experimental(root=ROOT):
     for original, expected in snapshot["files_sha256"].items():
         normalized = original.replace("\\", "/")
         marker = "/sentinelai-main/"
-        if marker not in normalized:
+        if snapshot.get("path_format") == "repository-relative-v1":
+            path = resolve_snapshot_path(snapshot, original, root)
+            relative = normalized
+        elif marker in normalized:
+            relative = normalized.split(marker, 1)[1]
+            path = (root / relative).resolve()
+        else:
             raise ValueError("Unrecognized frozen artifact location")
-        relative = normalized.split(marker, 1)[1]
-        path = (root / relative).resolve()
         if not path.is_relative_to(root.resolve()):
             raise ValueError("Frozen path escapes the repository")
         if sha256(path.read_bytes()).hexdigest() != expected:

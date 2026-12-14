@@ -5,14 +5,7 @@
   "credential_findings": [],
   "forbidden_file_findings": [],
   "files_over_100_mb": [],
-  "local_path_reference_files": [
-    "reports/03_evaluation.html",
-    "reports/baseline-v1-2026-12-07/environment.json",
-    "reports/browser-e2e-2026-12-04/report.json",
-    "reports/experimental-integration-2026-12-07/offline-verification-log.txt",
-    "reports/experimental-v2-2026-12-07/selected_freeze.json",
-    "reports/final-selection-2026-12-07/candidate_freeze.json",
-    "reports/final-selection-2026-12-07/runtime_freeze.json"
-  ],
-  "path_review": "Generic historical provenance paths in these seven preserved report files were reviewed. They describe Windows generic User and generated notebook environments, not credentials. Immutable freezes retain their exact bytes. Current portable instructions and verification results contain no local absolute user paths."
+  "local_path_reference_files": [],
+  "path_review": "The seven originally reviewed report files now use portable path references. Original freeze fingerprints remain recorded; dependency and metadata hashes were updated for the migration. Historical audits apply to their original revisions. See PORTABILITY.md. Credential findings and file counts above belong to the original 2026-12-08 scan.",
+  "portability_update_date": "2026-12-14"
 }
