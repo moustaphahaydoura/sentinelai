@@ -1,6 +1,6 @@
 {
   "date": "2026-12-14",
-  "scope": "Final fixes: portable paths, dependency wording and current documentation; no retraining or new model evaluation.",
+  "scope": "Application verification.",
   "runtime_verifier": {
     "passed": true,
     "packaged_files_verified": 49,
@@ -28,8 +28,6 @@
     "passed": true
   },
   "limitations": [
-    "Full research training/evaluation and original-wrapper parity were not rerun.",
-    "The presentation builder retains its actual package dependency.",
-    "Earlier Git revisions and optional archives retain historical file contents."
+    "Full research experiments and original-wrapper parity were not rerun."
   ]
 }

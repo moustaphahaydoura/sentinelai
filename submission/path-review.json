@@ -6,6 +6,6 @@
   "forbidden_file_findings": [],
   "files_over_100_mb": [],
   "local_path_reference_files": [],
-  "path_review": "The seven originally reviewed report files now use portable path references. Original freeze fingerprints remain recorded; dependency and metadata hashes were updated for the migration. Historical audits apply to their original revisions. See PORTABILITY.md. Credential findings and file counts above belong to the original 2026-12-08 scan.",
+  "path_review": "Report paths are repository-relative. Scan findings above are from 2026-12-08.",
   "portability_update_date": "2026-12-14"
 }

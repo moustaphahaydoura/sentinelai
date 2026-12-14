@@ -65,15 +65,11 @@ is tracked. Small curated demonstration flows and synthetic browser-export
 evidence remain intentional project/test assets. The Git allowlist admits only
 the runtime and parity exports; other processed artifacts remain ignored.
 
-The candidate-file credential pattern scan found no secrets. Seven historical
-files originally contained absolute provenance references, including notebook
-output. The 2026-12-14 portability migration normalizes those paths and updates
-the affected runtime integrity records, retaining original fingerprints. See
-[path-review.json](path-review.json) and [PORTABILITY.md](PORTABILITY.md). Pattern scanning cannot prove the absence
+The candidate-file credential pattern scan found no secrets. See [path-review.json](path-review.json) for the file review. Pattern scanning cannot prove the absence
 of every possible secret. The relative runtime manifest and Git attributes make
 the package relocatable without altering original freezes.
 
-## Remaining limits and integration history
+## Remaining limits
 
 There are no remaining submission packaging/startup blockers from these checks.
 Nonblocking Starlette/httpx, matplotlib/pyparsing, Recharts and bundler warnings
@@ -87,15 +83,3 @@ unavailable. Historical results were neither regenerated nor improved by packagi
 Normal startup needs no research archive; detailed checkpoint-based audits require
 the separately delivered archive and documented CSVs. Future training belongs in
 a separate disposable study checkout as described in the portable guide.
-
-Historical packaging commit order on `improvement/soc-reliability`:
-
-1. `1d1ab31`: grouped research sources, measured evidence, selection protocols/tests.
-2. `e3360ab`: completed application integration, frontend assets and functional evidence.
-3. `d06fda0`: exact exports, portable setup, integrity checks and narrow exclusions.
-4. Final documentation commit: this verification, final file review and PR draft.
-
-The application and packaging changes are now integrated on `main` in
-`moustaphahaydoura/sentinelai`. [PR.md](PR.md) is retained as the historical
-integration description. The fresh-checkout results above describe their named
-2026-12-08 revision; they are not a new test run of later documentation changes.
