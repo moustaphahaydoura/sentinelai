@@ -1,4 +1,4 @@
-// Requires the Codex-bundled Artifact Tool. Run from any working directory.
+// Requires @oai/artifact-tool via SENTINEL_ARTIFACT_MODULES. Run from any working directory.
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
