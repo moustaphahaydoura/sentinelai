@@ -215,8 +215,7 @@ phase-preservation auditors in the reports require their original checkpoint
 state; they are not the current submission verifier. See the portable guide
 before restoring checkpoints or intentionally regenerating research.
 
-See [audit, change inventory and test results](IMPROVEMENTS.md) for the completed
-improvement stages, security review and verification limits.
+See [verification results](submission/final-fixes-verification.json) for the latest checks.
 
 ## API and local storage
 
