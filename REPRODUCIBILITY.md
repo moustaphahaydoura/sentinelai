@@ -44,10 +44,7 @@ RF31 availability, all three modes/four queue configurations, SHAP reconstructio
 the development-evidence endpoint, the six-flow queue walkthrough and Reset.
 It leaves normal incident history alone. It is a runtime contract check, not
 an additional ML evaluation. The manifest lists every required model/metadata
-file with a relative path and SHA-256. The freeze JSONs now use repository-relative
-paths. Their original times and fingerprints remain recorded; the 2026-12-14
-portability migration updates metadata/source checksums without changing models,
-thresholds or measured results. See `submission/PORTABILITY.md`.
+file with a repository-relative path and SHA-256.
 
 For a machine with no package registry connection, prepare a wheelhouse on a
 matching Python 3.12/OS/architecture machine using `python -m pip download

@@ -91,8 +91,7 @@ metadata and runtime source. A fresh checkout needs no dataset, research cache,
 old virtual environment or separately copied model. The artifact hashes and
 relative package inventory are in [submission/runtime-manifest.json](submission/runtime-manifest.json).
 Integrity is checked before deserialization using repository-relative paths.
-The documented 2026-12-14 metadata migration preserves model bytes and results;
-original freeze fingerprints remain recorded for historical comparison. V1 remains the startup
+V1 remains the startup
 default. If experimental files are missing or invalid, its option is unavailable.
 The application does not import XGBoost or training modules.
 
