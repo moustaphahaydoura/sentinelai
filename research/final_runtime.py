@@ -6,6 +6,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+from research.freeze import resolve_snapshot_path
 
 CATEGORICAL = {"proto","service","state"}
 
@@ -13,7 +14,7 @@ CATEGORICAL = {"proto","service","state"}
 def verify_snapshot(path):
     snapshot=json.loads(Path(path).read_text(encoding="utf-8"))
     for name,expected in snapshot["files_sha256"].items():
-        if sha256(Path(name).read_bytes()).hexdigest()!=expected: raise ValueError("Frozen artifact changed: "+name)
+        if sha256(resolve_snapshot_path(snapshot,name).read_bytes()).hexdigest()!=expected: raise ValueError("Frozen artifact changed: "+name)
     calculated=sha256(json.dumps(snapshot["files_sha256"],sort_keys=True).encode()).hexdigest()
     if calculated!=snapshot["candidate_fingerprint"]: raise ValueError("Candidate fingerprint differs")
     return snapshot
@@ -22,7 +23,8 @@ def verify_snapshot(path):
 def load_frozen(snapshot_path,artifact_path):
     snapshot=verify_snapshot(snapshot_path)
     path=Path(artifact_path).resolve()
-    if str(path) not in snapshot["files_sha256"]: raise ValueError("Artifact not covered by freeze")
+    covered = {resolve_snapshot_path(snapshot,name).resolve() for name in snapshot["files_sha256"]}
+    if path not in covered: raise ValueError("Artifact not covered by freeze")
     bundle=joblib.load(path)
     if bundle.get("format")!="sentinel-experimental-runtime-v1": raise ValueError("Unsupported experimental format")
     return bundle
