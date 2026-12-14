@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-14",
+  "scope": "Final fixes: portable paths, dependency wording and current documentation; no retraining or new model evaluation.",
+  "runtime_verifier": {
+    "passed": true,
+    "packaged_files_verified": 49,
+    "v1_default": true,
+    "rf31_available": true,
+    "mode_queue_configurations": 12,
+    "shap_additivity_passed": true,
+    "queue_walkthrough": {
+      "flows": 6,
+      "immediate_alerts": 2,
+      "review_cases": 2,
+      "anomalies": 2
+    }
+  },
+  "backend_tests": {
+    "command": "python -m pytest -q tests/test_portable_freeze.py tests/test_triage.py",
+    "passed": 28
+  },
+  "frontend_tests": {
+    "command": "npm test",
+    "passed": 15
+  },
+  "typescript": {
+    "command": "tsc --noEmit",
+    "passed": true
+  },
+  "limitations": [
+    "Full research training/evaluation and original-wrapper parity were not rerun.",
+    "The presentation builder retains its actual package dependency.",
+    "Earlier Git revisions and optional archives retain historical file contents."
+  ]
+}

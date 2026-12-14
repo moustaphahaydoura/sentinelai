@@ -18,11 +18,11 @@ Use the documented Python environments for runtime and research-wrapper checks.
 Git attributes preserve frozen evidence bytes and avoid Windows newline changes
 invalidating the hashes. No model was fitted or re-exported during packaging.
 
-All previous models and study results remain intact. The historical study reports
-are point-in-time records: their phase guards and absolute provenance paths are
-not installation instructions. Their generic Windows account paths are retained
-where rewriting would invalidate the freeze. The application relocates them to
-the current checkout. Current instructions use repository-relative paths.
+All previous models and study results remain intact. Historical study reports
+are point-in-time records. The 2026-12-14 portability migration replaces machine
+prefixes with repository-relative paths and updates the package integrity records.
+Original freeze times and fingerprints remain recorded. See [PORTABILITY.md](PORTABILITY.md)
+for the migration scope and the distinction between historical and current hashes.
 
 [Research archive metadata](research-archive.json) identifies a separately
 delivered, optional checkpoint archive. It preserves pre-packaging evidence and
@@ -32,6 +32,6 @@ dependencies, SQLite history and credentials are excluded. Keep this archive
 outside Git; it is unnecessary for either engine's normal operation.
 
 The final package review and fresh-checkout results are recorded alongside this
-file. The pull request draft is [PR.md](PR.md). Nothing is pushed or merged by
-these packaging steps. Historical test exposure, weak Fuzzer recall and lack of
+file. [PR.md](PR.md) is the historical integration description; the packaged
+application is already present on the repository main branch. Historical test exposure, weak Fuzzer recall and lack of
 independent validation remain disclosed in the study and integration reports.

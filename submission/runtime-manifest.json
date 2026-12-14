@@ -3,7 +3,7 @@
   "scope": "Exact frozen runtime, research parity export, validated preprocessing/policies, required source/evidence/dependency locks and production frontend. No datasets or large training checkpoints. Combined integration includes the separate saved uncertainty study; frozen RF31 artifacts and validation evidence are unchanged.",
   "runtime_version": "sentinel-rf31-experimental-2026-12-07",
   "files_sha256": {
-    "app/detection.py": "03001e59aab8f649147ece035469595294b23c9184aaeb618aebe3d52eaba103",
+    "app/detection.py": "414664eaeb72a59113b4798337bbe3b25f4c698c494df1d917036129cabf909c",
     "app/experimental_replay.json": "2b25f44729225483170522f38562ea9b1fe8b06d3d0864f4d16ee77ca7645a8a",
     "app/main.py": "09e1f470c5da51b870db1ecbd7173029fb79669d9ae002c9c6d8bfca2b509244",
     "app/research.py": "d9bcd757692ca3b3a2525ec14943b773dc4bef6e6486e3aba7eb8b7a204b1a34",
@@ -22,12 +22,12 @@
     "models/sentinel-v1/manifest.json": "ee9ff31a39b25f207f67a89496b38910408ab368bc82d406890038616e77906a",
     "models/sentinel-v1/replay.json": "521488be9f1fb0e1ec9be8f6bd93285fd8bc2c2d3577a3b4e69136276078b191",
     "reports/baseline-v1-2026-12-07/protocol.json": "c464bf1329b4ce71dc660eec2b8dd46d9d8ef4e483394bc1849b376a55eadac8",
-    "reports/final-selection-2026-12-07/candidate_freeze.json": "e3a6c4ccad1a4e7d3d78e99f9c7ad64e27a900672ce7e3479af5182f84c5148d",
+    "reports/final-selection-2026-12-07/candidate_freeze.json": "b60183bfcb85f2e7730353ab403f731feb4113d399a9629b281b89dd7091f505",
     "reports/final-selection-2026-12-07/development.json": "ef08ba3f5a625e35987391887761885d6ffdde0e84343abc0f351db363ef1ad4",
     "reports/final-selection-2026-12-07/final_config.json": "80a887cc34f463d63234cf3b7cade5deb8db673b5c55897327ae5be3bb0d05a7",
     "reports/final-selection-2026-12-07/frozen_thresholds.json": "8984c470ab8e1abdda22d55152617998cee074e729368bfda9b5ad4f147c3258",
     "reports/final-selection-2026-12-07/registration.json": "303b5375e8272518f5c49e01eb87c1a2fed8df99341d97ec2f583f89ee8d736a",
-    "reports/final-selection-2026-12-07/runtime_freeze.json": "270ffad912634db6d5ed597c953bf59220c846eaf42720a5c7d878b3867004a1",
+    "reports/final-selection-2026-12-07/runtime_freeze.json": "f0bec5d8ed1ec1084b279980eb008be0eee14850bcc45516349bf630b6b550b9",
     "reports/final-selection-2026-12-07/selection_evidence.json": "36dcf34e16044ad0e091b410831fc48c44b167368ce4bf56dad830aafb874aa6",
     "reports/robust-ids/pilot.json": "c2ec7f56f61cb11b15a381ecc5b13ec8062d3d564a7b21f0c67dd6cc44c42640",
     "reports/robust-ids/triage.json": "593d8f1f7d40f0855146161a46701c64e5ba3064172bac2fdcdf6259eeeff0bd",
@@ -40,7 +40,7 @@
     "requirements-runtime.txt": "8c41f0bbfc9540781662fd3a2de30c0c570a7d4e39dd7fcbc3c80dac7427326e",
     "research/final_core.py": "ded8f2ce0560dd264440bbedf334e9f47dfb515fc810540d37dff748bfdd7090",
     "research/final_model.py": "cf5007a70906e51c09104035f36db7de8acc015f060805650360553f7da62112",
-    "research/final_runtime.py": "bdb082f1e1e39ec383c6cab0d64679dfed22931ce479e81405b4dfe2138d745a",
+    "research/final_runtime.py": "0ecbbad4c58e0eb76ca5bb459769ac608f5ba095f7a201585259a9c431511b97",
     "research/final_selection.py": "da1c7cf7dae9be4ef6b32ff34ebc1573efd3dab36cf08fd9810fe58716fde577",
     "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/evaluate.py": "10a805626ccd42cc35941ae02ca615f39fe26b5a2f90d6a702c82e8559088b18",
@@ -50,6 +50,7 @@
     "src/sentinel_calibration.py": "79e6fa2d0725806d7ee4f0ae350e3c9a217feb370d9e162e65fe5a4b709cd933",
     "src/sentinel_experiments.py": "97ed04c72b84e7e8fc15436c94da561efcea9f383b69892e09101035c8a8ccaf",
     "src/sentinel_release_check.py": "548e5ff10f96db427d0ae65dde1b8269a118ce05d2dfc6b78fb6f6d68ba69cee",
-    "tools/verify_submission.py": "aadffea91bfc7e6e955c2abfa712959ccf9a5067524717ab65da2531f98f65a0"
+    "tools/verify_submission.py": "aadffea91bfc7e6e955c2abfa712959ccf9a5067524717ab65da2531f98f65a0",
+    "research/freeze.py": "44f8b6424a15cefb935fddf810b58cde2458c39882bb8ed784af5ce145a3dc5c"
   }
 }
